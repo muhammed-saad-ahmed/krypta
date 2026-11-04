@@ -89,6 +89,14 @@ Capped, time-decayed **noisy-OR over independent sources** (one image / one auth
 * **INT8 pipeline (`scripts/dataset_formatter.py`):** Karachi-lighting augmentation -> 50-image calibration set -> static INT8 -> raw-tensor agreement (cosine, relative L2, SQNR, top-k overlap), latency and pass/fail gates asserted in pytest.
 * **Location privacy (`geospatial/gazetteer.py`, `database/db.py`, *Location Privacy* page):** planar-Laplace geo-indistinguishability on exact report coordinates (mean displacement ~144 m, hard cap 666 m), sticky per-author noise, uncertainty-aware grouping. Perfect clustering under local differential privacy is impossible; the trade-off is documented.
 
+### 4c. Production modules (v2.2 / v2.3)
+* **mAP evaluator (`evaluation/metrics.py::calculate_map`):** COCO-style mAP@0.5 and mAP@0.5:0.95 in pure NumPy (per-class greedy matching, 101-point interpolation or VOC area, duplicates counted as false positives) plus a per-class table. Shown in *Model Lab*. A confusion matrix is still not implemented.
+* **Karachi bounding box (`geospatial/gazetteer.py::is_within_karachi`):** strict administrative bbox lat 24.75-25.15, lon 66.85-67.35 applied to OSINT, fusion and privacy code; rejections are logged as `SPATIAL_REJECTION`. The wider `KARACHI_BBOX` remains the satellite AOI.
+* **English + Urdu-script text (`scripts/osint_text.py`):** bilingual alignment dictionary, deterministic lexicon layer next to embedding similarity, and a rule-based sarcasm flag (high-intensity praise + un-negated hazard -> `needs_review`). **Roman Urdu is not supported**: it is detected and refused (`unsupported_language`), never silently scored.
+* **Ledger snapshot and rollback (`database/db.py`):** the chain is verified and a signed snapshot (`krypta_backup.db`, SHA-256 manifest, HMAC when `KP_LEDGER_KEY` is set) is taken before every append. On tamper: CRITICAL log, quarantine copy of the bad DB, automatic rollback, `LedgerTamperError`, and a red alert in the UI. Limits: the newest append can be lost on rollback, and an attacker with full machine control and no key is not stopped.
+* **Satellite failover (`geospatial/satellite.py::FailoverSatelliteVerifier`):** if the live provider errors or hits quota, the app switches to the synthetic simulator (300 s cooldown). The result stays `is_synthetic=True` with `fallback_reason`; the UI says so plainly.
+* **Demo polish:** sidebar engine-status badge (truthful second line: custom weights loaded or not), always-visible SYNTHETIC badge, and a collapsed *System Diagnostic Integrity & Data Origin Disclosure* expander.
+
 ### 5. Original platform (v1, unchanged)
 Detection registry, IoU tracking, haversine clustering, the original transparent risk engine, Flood Lab, Traffic Lab, condition-wise error-analysis evaluation, dataset tooling (validation, perceptual-hash duplicates, **geographic** train/val/test split), experiment tracking and the recurring-hotspot rule.
 
@@ -110,7 +118,11 @@ Detection registry, IoU tracking, haversine clustering, the original transparent
 | Hazard-specific trained model | **Not trained** |
 | Real Karachi hazard dataset | **Not yet collected** |
 | Calibration of fusion weights / satellite thresholds | **Not done** (needs labelled outcomes) |
-| mAP / confusion matrix | **Not implemented** |
+| mAP (mAP@0.5, mAP@0.5:0.95, per-class) | **Implemented**, tested on synthetic cases; not run on a real Karachi hazard set |
+| Confusion matrix | **Not implemented** |
+| Karachi bbox filter, English + Urdu text parser, sarcasm rule | **Implemented**, tested; **not validated on real Urdu posts** (Roman Urdu refused by design) |
+| Ledger snapshot / automatic rollback + tamper alert | **Implemented**, tested |
+| Live-to-synthetic satellite failover | **Implemented**, tested with injected failures; live provider not exercised in sandbox |
 
 ## Synthetic Data Policy
 
@@ -130,7 +142,7 @@ Metrics that cannot currently be computed display **NOT EVALUATED**, never an in
 python -m venv .venv
 source .venv/bin/activate           # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt     # light runtime: no PyTorch, CPU only
-cp .env.example .env                # then set KP_PRIVACY_SALT (and optionally KP_LEDGER_KEY)
+cp .env.example .env                # then set KP_PRIVACY_SALT (and optionally KP_LEDGER_KEY; KP_LEDGER_BACKUP=1 enables ledger snapshots, KP_LEDGER_BACKUP_PATH overrides the location)
 python -m pytest -q                 # the full suite should pass
 streamlit run app.py
 ```
@@ -150,9 +162,9 @@ Optional extras:
 
 1. `streamlit run app.py` → **Risk Matrix** → **Run offline demo**.
    It simulates community posts, simulated Sentinel-2 scenes and simulated CV detections, fuses them, and shows the 5×5 matrix, the map, a per-cell "why this score?", and the integrity audit. Everything is flagged synthetic.
-2. **OSINT Feed** → choose *Offline simulator*, pick a satellite mode, **Run pipeline now**.
+2. **OSINT Feed** → choose *Offline simulator*, pick a satellite mode (*live* falls back to synthetic with a notice if the provider fails), **Run pipeline now**.
 3. **Satellite Check** → enter a coordinate (default: Gulshan-e-Iqbal) → **Verify location** to see NDWI/event/baseline/newly-wet panels.
-4. Try breaking it: in a Python shell, drop a trigger and edit a row of `risk_matrix`, then reopen **Risk Matrix** — the audit panel reports exactly what no longer matches.
+4. Try breaking it (a red tamper alert appears and the ledger rolls back to the last snapshot): in a Python shell, drop a trigger and edit a row of `risk_matrix`, then reopen **Risk Matrix** — the audit panel reports exactly what no longer matches.
 
 ## From the command line
 
