@@ -1,0 +1,13 @@
+{
+  "hazard_category": "road_surface",
+  "classes": ["pothole"],
+  "trained_on": "describe the real training set and who collected it",
+  "dataset_version": "v1",
+  "sha256": "optional: sha256 of the weights file; checked when present",
+  "evaluation": {
+    "test_set_origin": "real",
+    "geographic_holdout": true,
+    "n_images": 0,
+    "map_50": 0.0
+  }
+}

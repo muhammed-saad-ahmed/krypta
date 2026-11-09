@@ -262,3 +262,38 @@ markers and >= 20% of the words) and `analyze_text` returns `supported=False`, `
 * Everything the offline demo writes is flagged `is_synthetic` and is surfaced as such in the UI and in the risk matrix flags.
 * Not an official safety rating; not for emergency decisions.
 
+
+## 8. Readiness, provenance and calibration (v2.4)
+
+All of this is infrastructure that *gates claims*. None of it trains a model, collects data or calibrates anything.
+
+### 8.1 Hazard model registry (`computer_vision/model_registry.py`)
+Categories are entries in `HAZARD_SPECS` (road surface, drainage). Weights in `models/custom/` are checked for size,
+header (ONNX protobuf / PyTorch zip), the ONNX checker when `onnx` is installed, an optional SHA-256 and a sidecar
+`<weights>.card.json` (template in `docs/model_card_template.json`). Status ladder: `NOT_TRAINED` -> `INVALID_WEIGHTS`
+/ `UNDOCUMENTED` -> `UNVALIDATED` -> `VALIDATED`. `VALIDATED` requires an evaluation block on a **real**,
+geographically held-out test set. Detector confidences are reported as raw scores, never as probabilities.
+
+### 8.2 Dataset registry (`scripts/dataset_registry.py`)
+Manifest-driven ingestion (template `docs/dataset_manifest_template.csv`): required provenance fields (source,
+annotation source, collection date, coordinates, verification status, origin), Karachi bbox check, future-date check,
+corrupt-image detection, exact (SHA-256) and near (average-hash) duplicate rejection. Splits assign whole ~1 km grid
+cells to one split, only real/cached records are split, and `leakage_report` verifies that no cell or image hash spans
+splits. Readiness needs enough real images, per-class counts, >=50% independently verified labels and zero leakage.
+
+### 8.3 Satellite diagnostics (`geospatial/provider_health.py`)
+`probe_stac` (timeout, retries with backoff, cached) proves reachability only. Scene metadata (date, cloud, CRS,
+dimensions) and the raster bundle (bands, shapes, finite values, reflectance range, constant/empty reads) are validated;
+`SatelliteVerifier` now rejects invalid live reads as INCONCLUSIVE. `classify_observation` is the only place a result
+may be called LIVE. **The live provider has not been validated end-to-end in the development sandbox (no network).**
+
+### 8.4 Calibration (`evaluation/calibration.py`)
+Brier score (+ bootstrap CI, skill score), log loss, reliability bins, ECE/MCE, isotonic recalibration. A report is
+`CALIBRATED` only if all records are real, labels are independently verified, >=200 outcomes with >=30 positives and
+>=30 negatives exist, and ECE <= 0.10. Synthetic outcomes yield `DESCRIPTIVE_ONLY`; mixed origins raise `OriginMixError`.
+`describe_assessment` separates evidence strength, detector confidence and calibrated probability (None without a valid
+calibrator) and lists contradiction, staleness, missing-modality and synthetic-data issues.
+
+### 8.5 Provenance (`evaluation/provenance.py`)
+Origins: real, cached, sample, synthetic. Unknown records default to synthetic. `require_real_only`,
+`assert_single_origin_class` and `stable_seed` keep evaluations unmixed and synthetic data reproducible.

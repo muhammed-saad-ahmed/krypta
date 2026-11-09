@@ -1,0 +1,2 @@
+image,lat,lon,collected_on,source,annotation_source,verification_status,origin,license,labels
+images/example_0001.jpg,24.9215,67.0925,2026-01-15,own phone survey,manual (annotator A),independent_verified,real,own work,pothole

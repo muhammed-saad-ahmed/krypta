@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.3.0-3DD6F5?style=flat-square&labelColor=0C111A">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.4.0-3DD6F5?style=flat-square&labelColor=0C111A">
   <img alt="Python" src="https://img.shields.io/badge/built%20with-Python%20%2B%20Streamlit-3DD6F5?style=flat-square&labelColor=0C111A">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3DD6F5?style=flat-square&labelColor=0C111A">
   <img alt="Cost" src="https://img.shields.io/badge/cost-%240%20free%20tools-3DD6F5?style=flat-square&labelColor=0C111A">
@@ -27,7 +27,7 @@
 > *Not an official municipal system, safety rating, government service, or production-ready hazard detection system.*
 
 **Author:** Muhammad Saad Ahmed ([LinkedIn](https://www.linkedin.com/in/muhammed-saad-ahmed) · [GitHub](https://github.com/muhammed-saad-ahmed))  
-**Version:** 2.3.0 (multi-modal edition, demo-ready)
+**Version:** 2.4.0 (multi-modal edition, demo-ready)
 **License:** MIT
 
 ---
@@ -97,6 +97,14 @@ Capped, time-decayed **noisy-OR over independent sources** (one image / one auth
 * **Satellite failover (`geospatial/satellite.py::FailoverSatelliteVerifier`):** if the live provider errors or hits quota, the app switches to the synthetic simulator (300 s cooldown). The result stays `is_synthetic=True` with `fallback_reason`; the UI says so plainly.
 * **Demo polish:** sidebar engine-status badge (truthful second line: custom weights loaded or not), always-visible SYNTHETIC badge, and a collapsed *System Diagnostic Integrity & Data Origin Disclosure* expander.
 
+### 4d. Readiness, provenance and calibration gates (v2.4)
+Infrastructure that makes the prototype honest about what it does *not* have (details: `docs/multimodal_fusion.md` section 8):
+* **Hazard model registry** (`computer_vision/model_registry.py`): validates weights + model card; status `NOT TRAINED` -> `UNVALIDATED` -> `VALIDATED` (real, geographically held-out evaluation required). No weights exist in this repo.
+* **Dataset registry** (`scripts/dataset_registry.py`): manifest ingestion with provenance fields, corrupt/duplicate rejection, geographic leakage-free splits, readiness gate. Templates in `docs/`. No real Karachi dataset exists in this repo.
+* **Satellite diagnostics** (`geospatial/provider_health.py`): STAC probe with timeout/retries, scene and raster validation; invalid live data is never shown as an observation.
+* **Calibration** (`evaluation/calibration.py`): Brier, ECE, reliability bins, isotonic fit, sample-size gate. Without >=200 real independently verified outcomes the status is `UNCALIBRATED` and no probability is reported.
+* **Provenance** (`evaluation/provenance.py`): real / cached / sample / synthetic, with mixing guards. The Model Lab page has a *Readiness* section showing all four.
+
 ### 5. Original platform (v1, unchanged)
 Detection registry, IoU tracking, haversine clustering, the original transparent risk engine, Flood Lab, Traffic Lab, condition-wise error-analysis evaluation, dataset tooling (validation, perceptual-hash duplicates, **geographic** train/val/test split), experiment tracking and the recurring-hotspot rule.
 
@@ -115,11 +123,13 @@ Detection registry, IoU tracking, haversine clustering, the original transparent
 | Satellite verification — live Planetary Computer provider | **Implemented — not exercised in the dev sandbox (no network)**; validate on your machine |
 | Evidence fusion + risk matrix + hash-chained ledger | **Implemented**, tested (including tamper detection) |
 | Traffic / flood analysis | **Experimental** |
-| Hazard-specific trained model | **Not trained** |
-| Real Karachi hazard dataset | **Not yet collected** |
-| Calibration of fusion weights / satellite thresholds | **Not done** (needs labelled outcomes) |
+| Hazard-specific trained model | **Not trained** (registry + weight validation implemented; no weights exist) |
+| Real Karachi hazard dataset | **Not yet collected** (ingestion, validation, leakage-free splitting implemented) |
+| Calibration of fusion weights / satellite thresholds | **Not done** (needs labelled outcomes); calibration tooling and sample-size gate implemented |
 | mAP (mAP@0.5, mAP@0.5:0.95, per-class) | **Implemented**, tested on synthetic cases; not run on a real Karachi hazard set |
 | Confusion matrix | **Not implemented** |
+| Satellite provider/data validation gates, STAC health probe | **Implemented**, tested offline; **live end-to-end validation still pending (needs network)** |
+| Data-origin taxonomy and mixing guards | **Implemented**, tested |
 | Karachi bbox filter, English + Urdu text parser, sarcasm rule | **Implemented**, tested; **not validated on real Urdu posts** (Roman Urdu refused by design) |
 | Ledger snapshot / automatic rollback + tamper alert | **Implemented**, tested |
 | Live-to-synthetic satellite failover | **Implemented**, tested with injected failures; live provider not exercised in sandbox |
@@ -284,6 +294,7 @@ krypta/
     ├── test_hazards_brand.py     hazard config/text regressions (false 'resolved', open-gutter), brand checks
     ├── test_v4_modules.py        v2.2: mAP evaluator, Karachi bbox filter, English+Urdu text and sarcasm rule, ledger rollback
     ├── test_v5_demo_polish.py    v2.3: live->synthetic satellite failover, engine badge and disclosure wiring
+    ├── test_v6_readiness.py      v2.4: model registry, dataset registry, satellite validation, calibration, provenance
     └── tiny_onnx.py              Builds a stub ONNX model (no `onnx` package needed) for runtime tests
 ```
 

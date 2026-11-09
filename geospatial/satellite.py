@@ -883,6 +883,17 @@ class SatelliteVerifier:
                 for hz, lat, lon, ev_t, tp in rows]
 
     # ------------------------------------------------------------------ measurement
+    def _read_validated(self, scene, bbox, size):
+        """provider.read() plus structural validation for live providers (shape, bands, reflectance range).
+        Synthetic data is exempt: it is flagged synthetic and never presented as an observation."""
+        arrays = self.provider.read(scene, bbox, size)
+        if not getattr(self.provider, "is_synthetic", False):
+            from geospatial import provider_health as ph
+            q = ph.validate_raster_bundle(arrays, size, min_valid_fraction=0.0)
+            if q["problems"]:
+                raise ph.InvalidProviderData("; ".join(q["problems"][:3]))
+        return arrays
+
     def _measure(self, base_kw, lat, lon, event, radius):
         bbox = aoi_bbox(lat, lon, radius)
         size = max(8, int(round(2 * radius / config.SAT_PIXEL_M)))
@@ -908,10 +919,10 @@ class SatelliteVerifier:
         baselines, used_base = [], []
         for s in base_scenes:
             try:
-                baselines.append(self.provider.read(s, bbox, size))
+                baselines.append(self._read_validated(s, bbox, size))
                 used_base.append(s.id)
             except Exception as exc:
-                notes.append(f"baseline scene {s.id} unreadable: {type(exc).__name__}")
+                notes.append(f"baseline scene {s.id} unreadable/invalid: {type(exc).__name__}")
         if not baselines:
             return SatelliteEvidence(verdict=INCONCLUSIVE, notes=notes + ["No baseline scene could be read."],
                                      **base_kw)
@@ -921,9 +932,9 @@ class SatelliteVerifier:
         best = None  # (valid_fraction, scene, metrics, preview)
         for s in ranked[:3]:
             try:
-                arrays = self.provider.read(s, bbox, size)
+                arrays = self._read_validated(s, bbox, size)
             except Exception as exc:
-                notes.append(f"event scene {s.id} unreadable: {type(exc).__name__}")
+                notes.append(f"event scene {s.id} unreadable/invalid: {type(exc).__name__}")
                 continue
             metrics, preview = compute_change_metrics(arrays, baselines, method=self.method,
                                                       shadow_filter=self.shadow_filter)

@@ -12,6 +12,7 @@ from prediction.hotspots import recurring_hotspots, MIN_OBSERVATIONS_FOR_PREDICT
 from database.db import (connect as db_connect, insert_observation, insert_detection, fetch_observations,
                          fetch_detections, fetch_risk_matrix)
 from risk_engine import fusion
+from app_ui.readiness import render_readiness
 from app_ui.fusion_pages import (render_risk_matrix, render_osint_feed, render_satellite_check,
                                   render_edge_panel, render_sensitivity, render_privacy_panel,
                                   render_tamper_alert)
@@ -767,6 +768,7 @@ elif page == "Model Lab":
         for label in ["mAP", "Confusion matrix", "Class performance"]:
             st.markdown(f'<div class="kp-card kp-card-tight" style="display:flex;justify-content:space-between;align-items:center">'
                         f'<span>{label}</span><span class="kp-pill">NOT EVALUATED</span></div>', unsafe_allow_html=True)
+    render_readiness()
     footer()
 
 # ================================================================ RESEARCH
