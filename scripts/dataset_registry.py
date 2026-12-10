@@ -110,7 +110,8 @@ def _decode_ok(path) -> bool:
 def _ahash(path, size=8):
     from PIL import Image
     with Image.open(path) as im:
-        px = list(im.convert("L").resize((size, size)).getdata())
+        small = im.convert("L").resize((size, size))
+        px = list(small.get_flattened_data()) if hasattr(small, "get_flattened_data") else list(small.getdata())
     avg = sum(px) / len(px)
     return "".join("1" if v > avg else "0" for v in px)
 
