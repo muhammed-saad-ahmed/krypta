@@ -736,6 +736,16 @@ elif page == "Model Lab":
                     if result["map"]["spurious_classes"]:
                         st.caption("Predicted classes with no ground truth (counted as false positives, excluded from "
                                    "mAP): " + ", ".join(result["map"]["spurious_classes"]))
+                cm = result.get("confusion")
+                if cm and cm["n_gt"] + cm["n_pred"] > 0:
+                    st.markdown('<div class="kp-eyebrow" style="margin-top:0.8rem">CONFUSION MATRIX — ACTUAL vs PREDICTED</div>', unsafe_allow_html=True)
+                    cmfig = px.imshow(cm["matrix"], x=cm["labels"], y=cm["labels"], text_auto=True, aspect="auto",
+                                      color_continuous_scale="Blues", labels=dict(x="Predicted", y="Actual", color="Boxes"))
+                    cmfig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#F5F7FA",
+                                        margin=dict(l=10, r=10, t=10, b=10), height=max(260, 70 * len(cm["labels"])))
+                    st.plotly_chart(cmfig, width="stretch")
+                    st.caption("Diagonal = correct. Off-diagonal = the model mixed two classes up. Row 'background' = false "
+                               "alarms (it saw a hazard that is not there); column 'background' = missed hazards.")
                 st.caption(f"Computed live on {result['n_images']} matched image(s) at IoU ≥ 0.5 — these are real "
                            "numbers from your uploaded data, not fabricated placeholders.")
                 st.dataframe(pd.DataFrame(result["per_image"]), width="stretch")
@@ -762,9 +772,9 @@ elif page == "Model Lab":
         except (json.JSONDecodeError, pp.InvalidInput, KeyError) as e:
             error_state("The ground-truth file or images could not be read — check the JSON format matches the template.", e)
     else:
-        st.caption("mAP, confusion matrix, and per-class breakdown still require a larger labelled set than a quick "
-                   "upload provides — those remain NOT EVALUATED. Error analysis above becomes available the moment "
-                   "you upload condition-tagged images.")
+        st.caption("mAP, confusion matrix and per-class breakdown are computed the moment you upload labelled images "
+                   "with a ground-truth JSON. Until then they are NOT EVALUATED — a handful of images gives noisy numbers, "
+                   "so use a real held-out set (100+ images) before quoting them.")
         for label in ["mAP", "Confusion matrix", "Class performance"]:
             st.markdown(f'<div class="kp-card kp-card-tight" style="display:flex;justify-content:space-between;align-items:center">'
                         f'<span>{label}</span><span class="kp-pill">NOT EVALUATED</span></div>', unsafe_allow_html=True)

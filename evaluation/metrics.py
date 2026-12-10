@@ -50,6 +50,7 @@ def evaluate_uploaded_set(det, images, ground_truth, min_confidence=0.0):
                  for n, P in zip(names, preds)}
     gt_json = {n: [{"label": g["label"], "bbox": g["bbox"]} for g in G] for n, G in zip(names, gts)}
     return {"overall": overall, "per_image": per_image, "map": calculate_map(gt_json, pred_json),
+            "confusion": confusion_matrix(gt_json, pred_json),
             "mean_inference_ms": round(sum(times) / len(times), 1), "n_images": len(names)}
 
 
@@ -111,6 +112,7 @@ def evaluate_with_conditions(det, images, ground_truth, min_confidence=0.0):
     gt_json = {n: [{"label": g["label"], "bbox": g["bbox"]} for g in G] for n, G in zip(names, gts)}
     return {"overall": overall, "per_image": per_image, "condition_breakdown": condition_breakdown,
             "map": calculate_map(gt_json, pred_json),
+            "confusion": confusion_matrix(gt_json, pred_json),
             "mean_inference_ms": round(sum(times) / len(times), 1), "n_images": len(names)}
 
 
@@ -360,3 +362,65 @@ def calculate_map(ground_truth_json, predicted_json, *, iou_thresholds=IOU_THRES
             "per_class": per_class, "spurious_classes": spurious,
             "invalid_boxes": bad_gt + bad_pr, "n_images": len(all_images), "n_gt": n_gt_total, "n_pred": n_pred,
             "iou_thresholds": list(thresholds), "interpolation": interpolation}
+
+
+def confusion_matrix(ground_truth_json, predicted_json, *, iou_threshold=0.5, conf_threshold=0.0):
+    """Detection confusion matrix (rows = actual class, columns = predicted class), raw NumPy.
+
+    Same input layouts as calculate_map(). Predictions are visited in confidence order; each one claims the
+    still-unmatched ground-truth box with the highest IoU >= iou_threshold (class-agnostic, so a wrong-class
+    detection shows up as a confusion instead of vanishing). Then:
+        matched, same class   -> diagonal cell
+        matched, wrong class  -> off-diagonal cell (a real confusion)
+        no matching GT box    -> row 'background', column <predicted class>   (false positive)
+        GT box never claimed  -> row <actual class>, column 'background'      (missed object)
+    Labels use the ground-truth spelling; predicted labels with no ground truth anywhere get their own column.
+    Returns {labels, matrix, per_class, n_gt, n_pred, iou_threshold, conf_threshold, invalid_boxes}.
+    """
+    thr = float(iou_threshold)
+    if not (0.0 < thr <= 1.0):
+        raise ValueError("iou_threshold must be in (0, 1]")
+    gt, bad_gt = _parse_records(_load_json_like(ground_truth_json, "ground_truth_json"), "ground_truth_json", False)
+    pr, bad_pr = _parse_records(_load_json_like(predicted_json, "predicted_json"), "predicted_json", True)
+    spelling = {}
+    for items in list(gt.values()) + list(pr.values()):
+        for key, original, _b, _c in items:
+            spelling.setdefault(key, original)
+    gt_keys = sorted({k for items in gt.values() for k, _o, _b, _c in items})
+    extra_keys = sorted(k for k in spelling if k not in gt_keys)
+    keys = gt_keys + [k for k in extra_keys if any(k == pk for items in pr.values() for pk, _o, _b, _c in items)]
+    labels = [spelling[k] for k in keys] + ["background"]
+    idx = {k: i for i, k in enumerate(keys)}
+    bg = len(keys)
+    m = np.zeros((len(labels), len(labels)), dtype=np.int64)
+    n_gt = n_pred = 0
+    for img in sorted(set(gt) | set(pr)):
+        g_items = gt.get(img, [])
+        g_boxes = np.array([b for _k, _o, b, _c in g_items]).reshape(-1, 4)
+        taken = np.zeros(len(g_items), dtype=bool)
+        n_gt += len(g_items)
+        preds = sorted((p for p in pr.get(img, []) if p[3] >= conf_threshold), key=lambda p: -p[3])
+        n_pred += len(preds)
+        for pk, _po, pbox, _pc in preds:
+            row = iou_matrix(pbox[None, :], g_boxes)[0] if g_items else np.zeros(0)
+            cand = np.where(taken, -1.0, row) if row.size else row
+            j = int(np.argmax(cand)) if cand.size else -1
+            if j >= 0 and cand[j] >= thr and cand[j] > 0.0:
+                taken[j] = True
+                m[idx[g_items[j][0]], idx[pk]] += 1
+            else:
+                m[bg, idx[pk]] += 1
+        for j, item in enumerate(g_items):
+            if not taken[j]:
+                m[idx[item[0]], bg] += 1
+    per_class = {}
+    for k, i in idx.items():
+        tp = int(m[i, i])
+        actual = int(m[i, :].sum())
+        predicted = int(m[:, i].sum())
+        per_class[spelling[k]] = {"tp": tp, "actual": actual, "predicted": predicted,
+                                  "missed": int(m[i, bg]), "false_alarms": int(m[bg, i]),
+                                  "recall": round(tp / actual, 4) if actual else 0.0,
+                                  "precision": round(tp / predicted, 4) if predicted else 0.0}
+    return {"labels": labels, "matrix": m.tolist(), "per_class": per_class, "n_gt": n_gt, "n_pred": n_pred,
+            "iou_threshold": thr, "conf_threshold": float(conf_threshold), "invalid_boxes": bad_gt + bad_pr}
