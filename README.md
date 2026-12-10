@@ -8,6 +8,7 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3DD6F5?style=flat-square&labelColor=0C111A">
   <img alt="Cost" src="https://img.shields.io/badge/cost-%240%20free%20tools-3DD6F5?style=flat-square&labelColor=0C111A">
   <img alt="Status" src="https://img.shields.io/badge/status-research%20prototype-F5A524?style=flat-square&labelColor=0C111A">
+  <a href="https://github.com/muhammed-saad-ahmed/krypta/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/muhammed-saad-ahmed/krypta/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -29,6 +30,27 @@
 **Author:** Muhammad Saad Ahmed ([LinkedIn](https://www.linkedin.com/in/muhammed-saad-ahmed) · [GitHub](https://github.com/muhammed-saad-ahmed))  
 **Version:** 2.4.0 (multi-modal edition, demo-ready)
 **License:** MIT
+
+---
+
+## In 30 seconds
+
+**What is it?** A research prototype that tries to spot dangerous road/sewage problems in Karachi (open manholes, potholes, flooding) by combining three cheap sources: photos, public community reports, and satellite images.
+
+**What can you try right now?** Open the live demo, go to **Risk Matrix** and press **Run offline demo**. It shows how the three sources are combined into one 5x5 risk table. All demo data is clearly marked *synthetic*.
+
+**What is NOT done yet?** No trained hazard model and no real Karachi photo dataset exist yet, so detection accuracy is **not measured** and the app does not claim any. The evaluation tools (mAP, confusion matrix) are ready for the day real data exists.
+
+**Live demo:** https://YOUR-APP-NAME.streamlit.app
+
+<!-- Screenshots: save images in docs/ and un-comment the lines below
+<p align="center">
+  <img src="docs/screenshot-risk-matrix.png" width="48%">
+  <img src="docs/screenshot-model-lab.png" width="48%">
+</p>
+-->
+
+**Train your own model:** open `docs/colab_train_krypta.ipynb` in Google Colab (free GPU).
 
 ---
 
@@ -90,7 +112,7 @@ Capped, time-decayed **noisy-OR over independent sources** (one image / one auth
 * **Location privacy (`geospatial/gazetteer.py`, `database/db.py`, *Location Privacy* page):** planar-Laplace geo-indistinguishability on exact report coordinates (mean displacement ~144 m, hard cap 666 m), sticky per-author noise, uncertainty-aware grouping. Perfect clustering under local differential privacy is impossible; the trade-off is documented.
 
 ### 4c. Production modules (v2.2 / v2.3)
-* **mAP evaluator (`evaluation/metrics.py::calculate_map`):** COCO-style mAP@0.5 and mAP@0.5:0.95 in pure NumPy (per-class greedy matching, 101-point interpolation or VOC area, duplicates counted as false positives) plus a per-class table. Shown in *Model Lab*. A confusion matrix is still not implemented.
+* **mAP evaluator (`evaluation/metrics.py::calculate_map`):** COCO-style mAP@0.5 and mAP@0.5:0.95 in pure NumPy (per-class greedy matching, 101-point interpolation or VOC area, duplicates counted as false positives) plus a per-class table. Shown in *Model Lab*, together with a confusion matrix (`confusion_matrix`: wrong-class mix-ups, false alarms and missed objects).
 * **Karachi bounding box (`geospatial/gazetteer.py::is_within_karachi`):** strict administrative bbox lat 24.75-25.15, lon 66.85-67.35 applied to OSINT, fusion and privacy code; rejections are logged as `SPATIAL_REJECTION`. The wider `KARACHI_BBOX` remains the satellite AOI.
 * **English + Urdu-script text (`scripts/osint_text.py`):** bilingual alignment dictionary, deterministic lexicon layer next to embedding similarity, and a rule-based sarcasm flag (high-intensity praise + un-negated hazard -> `needs_review`). **Roman Urdu is not supported**: it is detected and refused (`unsupported_language`), never silently scored.
 * **Ledger snapshot and rollback (`database/db.py`):** the chain is verified and a signed snapshot (`krypta_backup.db`, SHA-256 manifest, HMAC when `KP_LEDGER_KEY` is set) is taken before every append. On tamper: CRITICAL log, quarantine copy of the bad DB, automatic rollback, `LedgerTamperError`, and a red alert in the UI. Limits: the newest append can be lost on rollback, and an attacker with full machine control and no key is not stopped.
@@ -127,7 +149,7 @@ Detection registry, IoU tracking, haversine clustering, the original transparent
 | Real Karachi hazard dataset | **Not yet collected** (ingestion, validation, leakage-free splitting implemented) |
 | Calibration of fusion weights / satellite thresholds | **Not done** (needs labelled outcomes); calibration tooling and sample-size gate implemented |
 | mAP (mAP@0.5, mAP@0.5:0.95, per-class) | **Implemented**, tested on synthetic cases; not run on a real Karachi hazard set |
-| Confusion matrix | **Not implemented** |
+| Confusion matrix (`evaluation/metrics.py::confusion_matrix`) | **Implemented**, tested on synthetic cases; shown in *Model Lab* after you upload labelled images; not run on a real Karachi hazard set |
 | Satellite provider/data validation gates, STAC health probe | **Implemented**, tested offline; **live end-to-end validation still pending (needs network)** |
 | Data-origin taxonomy and mixing guards | **Implemented**, tested |
 | Karachi bbox filter, English + Urdu text parser, sarcasm rule | **Implemented**, tested; **not validated on real Urdu posts** (Roman Urdu refused by design) |
@@ -260,6 +282,9 @@ krypta/
 ├── prediction/
 │   └── hotspots.py               Recurring-hotspot flagging (recurrence rule)
 │
+├── .github/workflows/
+│   └── tests.yml                 CI: runs the pytest suite on every push (Python 3.11 + 3.12)
+│
 ├── experiments/
 │   └── tracker.py                Real experiment logger (log.json created on first use)
 │
@@ -283,6 +308,7 @@ krypta/
 │
 ├── docs/
 │   ├── methodology.md            Technical methodology + limitations
+│   ├── colab_train_krypta.ipynb  Colab notebook: train -> ONNX -> mAP + confusion matrix on the test set
 │   ├── multimodal_fusion.md      v2 specification: edge runtime, OSINT, satellite, fusion, ledger
 │   └── research_report.md        Full research write-up with verified citations
 │
@@ -295,6 +321,7 @@ krypta/
     ├── test_v4_modules.py        v2.2: mAP evaluator, Karachi bbox filter, English+Urdu text and sarcasm rule, ledger rollback
     ├── test_v5_demo_polish.py    v2.3: live->synthetic satellite failover, engine badge and disclosure wiring
     ├── test_v6_readiness.py      v2.4: model registry, dataset registry, satellite validation, calibration, provenance
+    ├── test_v7_confusion.py      confusion matrix: diagonal, wrong-class, false alarms, misses, duplicates
     └── tiny_onnx.py              Builds a stub ONNX model (no `onnx` package needed) for runtime tests
 ```
 
