@@ -1,0 +1,47 @@
+# KRYPTA features in detail
+
+(Moved out of the README to keep it short. Back to the [README](../README.md).)
+
+## What the system does
+
+### 1. Edge ML runtime (`computer_vision/edge_onnx.py`)
+YOLOv8-nano → ONNX → ONNX Runtime on CPU. Aspect-preserving letterbox, single-call preprocessing, YOLOv8 head decoding (raw and NMS-free exports), NumPy class-aware NMS with a bounded candidate count, ORT session tuned for edge (full graph optimisation, ≤ 4 threads, no idle spinning), latency benchmark (p50/p95/FPS), and **static INT8 quantization** that refuses to run without real calibration images and is always followed by an INT8-vs-FP32 agreement check. The registry prefers `models/custom/*.onnx`, then `*.pt`, then the COCO baseline; a model's *identity* comes from its own class names, so a COCO ONNX is never shown as a "Karachi hazard model". Training/export/quantization run on free Colab/Kaggle (`scripts/train_edge_model.py`); the deployed app needs only `onnxruntime`.
+
+**Limitation:** no trained pothole / open-manhole / sewage weights ship with this repository — that needs a properly collected, consented, geotagged, labelled dataset. The module is the deployment path for the weights you train.
+
+### 2. OSINT pipeline (`scripts/osint_pipeline.py`, `scripts/osint_text.py`, `geospatial/gazetteer.py`)
+Asynchronous, polite collection (robots.txt incl. Crawl-delay, per-host rate limit, retries with exponential backoff + jitter, circuit breaker, size caps) of RSS/Atom and CSS-selector HTML sources (optional Playwright for JavaScript pages). A deterministic **mock stream** simulates a rate-limited public feed so everything runs offline. Posts get **embedding-based** hazard/urgency/sentiment scores (ONNX multilingual sentence encoder when installed, dependency-free n-gram fallback otherwise) with a negation / intensity parser and a rule-based sarcasm detector (high-intensity praise paired with a hazard term) for English and Urdu script, an explicit English<->Urdu alignment dictionary, a strict Karachi bounding-box filter (lat 24.75-25.15, lon 66.85-67.35) that drops out-of-area reports, offline geocoding (explicit coordinates, map links, or a Karachi neighbourhood gazetteer with an explicit uncertainty radius), salted author pseudonyms, redaction of emails/phones/@mentions, and near-duplicate suppression so a viral copy-paste cannot fake corroboration.
+
+**Limitations:** the bundled fallback embedder is orthographic, not semantic (install the ONNX encoder for real cross-lingual matching, see `docs/multimodal_fusion.md` section 6.3); sarcasm and long-range negation still fool it; thresholds are untuned on real Karachi text; gazetteer coordinates are approximate. **Scrape only what you are allowed to** — most social networks forbid it in their terms; prefer RSS, official complaint portals and open data.
+
+### 3. Satellite fusion (`geospatial/satellite.py`)
+For a strong, located report of area-scale waterlogging, fetch the clear Sentinel-2 L2A scene nearest the report and a median composite of clear dry-period scenes, mask clouds with the SCL band, compute **NDWI** (McFeeters 1996), **MNDWI** (Xu 2006) and **NDVI** (Tucker 1979), and unmix each pixel into water / vegetation / impervious / shade fractions (**fully constrained linear spectral mixture analysis**) and count *newly wet* pixels after a **structural shadow mask** removes thin dark strips beside bright roofs (the classic false 'water' in dense cities); the NDWI method remains available with `KP_SAT_METHOD=ndwi`. Four explicit verdicts: `CONFIRMED_WET`, `NO_CHANGE`, `INCONCLUSIVE` (clouds / no scene / provider error), `NOT_APPLICABLE` (potholes and manholes are smaller than a 10 m pixel). Results are cached per ~550 m cell to be kind to the free API, and every result carries a digest.
+
+**Limitations:** a 10 m pixel cannot see narrow street flooding; floods come with clouds; revisit takes days; thresholds are expert-set, not calibrated. The live provider needs network access and the optional packages in `requirements-satellite.txt`; an offline, clearly-labelled synthetic provider is used for tests and demos.
+
+### 4. Multi-modal evidence fusion (`risk_engine/fusion.py`)
+Capped, time-decayed **noisy-OR over independent sources** (one image / one author counts once), then across modalities; an explicit, bounded contradiction rule when clear satellite imagery of an observable hazard shows no change; impact computed only from *known* components (unknowns are dropped and flagged, never guessed). The output is a 5×5 likelihood × impact matrix with per-modality strengths, leave-one-out marginal contributions, flags, a plain-text explanation generated from the numbers, and an input digest + configuration fingerprint. Stored in append-only SQLite tables and recorded in a hash-chained ledger (optionally HMAC-keyed). **Tamper-evident, not tamper-proof** — see `docs/multimodal_fusion.md` for exactly what is and is not guaranteed.
+
+### 4b. Robustness, calibration and privacy (v2.1)
+* **Sensitivity (`evaluation/simulation.py`, *Sensitivity* page):** 10,000-draw Monte-Carlo perturbation of every fusion parameter -> 95% intervals for each cell's likelihood/impact/risk, category stability, a variance-tolerance ladder and a leave-one-out matrix (CV vs OSINT vs satellite). An optional Metropolis calibration of source reliability needs real field-checked labels.
+* **INT8 pipeline (`scripts/dataset_formatter.py`):** Karachi-lighting augmentation -> 50-image calibration set -> static INT8 -> raw-tensor agreement (cosine, relative L2, SQNR, top-k overlap), latency and pass/fail gates asserted in pytest.
+* **Location privacy (`geospatial/gazetteer.py`, `database/db.py`, *Location Privacy* page):** planar-Laplace geo-indistinguishability on exact report coordinates (mean displacement ~144 m, hard cap 666 m), sticky per-author noise, uncertainty-aware grouping. Perfect clustering under local differential privacy is impossible; the trade-off is documented.
+
+### 4c. Production modules (v2.2 / v2.3)
+* **mAP evaluator (`evaluation/metrics.py::calculate_map`):** COCO-style mAP@0.5 and mAP@0.5:0.95 in pure NumPy (per-class greedy matching, 101-point interpolation or VOC area, duplicates counted as false positives) plus a per-class table. Shown in *Model Lab*, together with a confusion matrix (`confusion_matrix`: wrong-class mix-ups, false alarms and missed objects).
+* **Karachi bounding box (`geospatial/gazetteer.py::is_within_karachi`):** strict administrative bbox lat 24.75-25.15, lon 66.85-67.35 applied to OSINT, fusion and privacy code; rejections are logged as `SPATIAL_REJECTION`. The wider `KARACHI_BBOX` remains the satellite AOI.
+* **English + Urdu-script text (`scripts/osint_text.py`):** bilingual alignment dictionary, deterministic lexicon layer next to embedding similarity, and a rule-based sarcasm flag (high-intensity praise + un-negated hazard -> `needs_review`). **Roman Urdu is not supported**: it is detected and refused (`unsupported_language`), never silently scored.
+* **Ledger snapshot and rollback (`database/db.py`):** the chain is verified and a signed snapshot (`krypta_backup.db`, SHA-256 manifest, HMAC when `KP_LEDGER_KEY` is set) is taken before every append. On tamper: CRITICAL log, quarantine copy of the bad DB, automatic rollback, `LedgerTamperError`, and a red alert in the UI. Limits: the newest append can be lost on rollback, and an attacker with full machine control and no key is not stopped.
+* **Satellite failover (`geospatial/satellite.py::FailoverSatelliteVerifier`):** if the live provider errors or hits quota, the app switches to the synthetic simulator (300 s cooldown). The result stays `is_synthetic=True` with `fallback_reason`; the UI says so plainly.
+* **Demo polish:** sidebar engine-status badge (truthful second line: custom weights loaded or not), always-visible SYNTHETIC badge, and a collapsed *System Diagnostic Integrity & Data Origin Disclosure* expander.
+
+### 4d. Readiness, provenance and calibration gates (v2.4)
+Infrastructure that makes the prototype honest about what it does *not* have (details: `docs/multimodal_fusion.md` section 8):
+* **Hazard model registry** (`computer_vision/model_registry.py`): validates weights + model card; status `NOT TRAINED` -> `UNVALIDATED` -> `VALIDATED` (real, geographically held-out evaluation required). No weights exist in this repo.
+* **Dataset registry** (`scripts/dataset_registry.py`): manifest ingestion with provenance fields, corrupt/duplicate rejection, geographic leakage-free splits, readiness gate. Templates in `docs/`. No real Karachi dataset exists in this repo.
+* **Satellite diagnostics** (`geospatial/provider_health.py`): STAC probe with timeout/retries, scene and raster validation; invalid live data is never shown as an observation.
+* **Calibration** (`evaluation/calibration.py`): Brier, ECE, reliability bins, isotonic fit, sample-size gate. Without >=200 real independently verified outcomes the status is `UNCALIBRATED` and no probability is reported.
+* **Provenance** (`evaluation/provenance.py`): real / cached / sample / synthetic, with mixing guards. The Model Lab page has a *Readiness* section showing all four.
+
+### 5. Original platform (v1, unchanged)
+Detection registry, IoU tracking, haversine clustering, the original transparent risk engine, Flood Lab, Traffic Lab, condition-wise error-analysis evaluation, dataset tooling (validation, perceptual-hash duplicates, **geographic** train/val/test split), experiment tracking and the recurring-hotspot rule.
