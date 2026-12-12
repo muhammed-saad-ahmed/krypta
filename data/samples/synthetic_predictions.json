@@ -1,0 +1,840 @@
+{
+ "synthetic_000.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    456.4,
+    222.2,
+    583.8,
+    319.6
+   ],
+   "confidence": 0.793
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    125.9,
+    290.3,
+    271.7,
+    361.2
+   ],
+   "confidence": 0.444
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    78.6,
+    301.7,
+    171.8,
+    429.7
+   ],
+   "confidence": 0.49
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    6,
+    37,
+    95,
+    136
+   ],
+   "confidence": 0.508
+  }
+ ],
+ "synthetic_001.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    208.4,
+    179.4,
+    279.3,
+    291.4
+   ],
+   "confidence": 0.924
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    185.9,
+    242.7,
+    306.6,
+    350.6
+   ],
+   "confidence": 0.936
+  }
+ ],
+ "synthetic_002.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    290.0,
+    259.6,
+    404.1,
+    351.2
+   ],
+   "confidence": 0.601
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    293.8,
+    356.9,
+    342.1,
+    427.1
+   ],
+   "confidence": 0.949
+  }
+ ],
+ "synthetic_003.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    90.3,
+    166.6,
+    218.0,
+    207.9
+   ],
+   "confidence": 0.82
+  }
+ ],
+ "synthetic_004.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    223.6,
+    304.9,
+    342.0,
+    378.6
+   ],
+   "confidence": 0.99
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    196.3,
+    24.8,
+    263.7,
+    123.4
+   ],
+   "confidence": 0.708
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    388.2,
+    284.4,
+    509.3,
+    380.4
+   ],
+   "confidence": 0.42
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    106,
+    390,
+    210,
+    441
+   ],
+   "confidence": 0.354
+  }
+ ],
+ "synthetic_005.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    522.9,
+    359.1,
+    610.7,
+    424.0
+   ],
+   "confidence": 0.696
+  }
+ ],
+ "synthetic_006.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    48.1,
+    18.4,
+    187.7,
+    151.3
+   ],
+   "confidence": 0.721
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    338.0,
+    158.2,
+    430.5,
+    240.1
+   ],
+   "confidence": 0.502
+  }
+ ],
+ "synthetic_007.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    531.0,
+    321.6,
+    617.4,
+    372.1
+   ],
+   "confidence": 0.538
+  }
+ ],
+ "synthetic_008.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    152.2,
+    20.5,
+    302.0,
+    143.3
+   ],
+   "confidence": 0.513
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    68.7,
+    289.6,
+    128.5,
+    347.2
+   ],
+   "confidence": 0.533
+  }
+ ],
+ "synthetic_009.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    192.4,
+    311.8,
+    253.7,
+    419.2
+   ],
+   "confidence": 0.683
+  }
+ ],
+ "synthetic_010.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    306.7,
+    242.2,
+    415.4,
+    298.1
+   ],
+   "confidence": 0.57
+  }
+ ],
+ "synthetic_011.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    65.3,
+    61.7,
+    182.5,
+    184.9
+   ],
+   "confidence": 0.503
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    284.3,
+    36.9,
+    433.3,
+    138.4
+   ],
+   "confidence": 0.425
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    498,
+    192,
+    554,
+    251
+   ],
+   "confidence": 0.526
+  }
+ ],
+ "synthetic_012.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    428.6,
+    114.2,
+    585.0,
+    213.7
+   ],
+   "confidence": 0.752
+  }
+ ],
+ "synthetic_013.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    214.9,
+    111.4,
+    276.3,
+    236.6
+   ],
+   "confidence": 0.711
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    379.4,
+    282.0,
+    529.9,
+    412.3
+   ],
+   "confidence": 0.662
+  }
+ ],
+ "synthetic_014.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    343.1,
+    318.2,
+    443.0,
+    459.4
+   ],
+   "confidence": 0.947
+  }
+ ],
+ "synthetic_015.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    225.3,
+    188.9,
+    325.7,
+    270.2
+   ],
+   "confidence": 0.661
+  }
+ ],
+ "synthetic_016.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    20.8,
+    322.0,
+    171.4,
+    381.0
+   ],
+   "confidence": 0.673
+  }
+ ],
+ "synthetic_017.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    397.9,
+    290.1,
+    508.7,
+    420.8
+   ],
+   "confidence": 0.554
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    463.6,
+    103.1,
+    588.1,
+    175.3
+   ],
+   "confidence": 0.579
+  }
+ ],
+ "synthetic_018.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    74.4,
+    281.9,
+    250.8,
+    339.8
+   ],
+   "confidence": 0.796
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    209.9,
+    54.1,
+    293.1,
+    194.5
+   ],
+   "confidence": 0.698
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    291.2,
+    353.5,
+    390.7,
+    445.8
+   ],
+   "confidence": 0.693
+  }
+ ],
+ "synthetic_019.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    351.8,
+    104.2,
+    493.1,
+    225.9
+   ],
+   "confidence": 0.525
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    144.1,
+    283.6,
+    319.4,
+    428.7
+   ],
+   "confidence": 0.663
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    427.5,
+    227.6,
+    541.3,
+    351.3
+   ],
+   "confidence": 0.922
+  }
+ ],
+ "synthetic_020.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    223.0,
+    178.2,
+    378.4,
+    281.9
+   ],
+   "confidence": 0.645
+  }
+ ],
+ "synthetic_021.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    34.8,
+    206.8,
+    106.9,
+    302.1
+   ],
+   "confidence": 0.721
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    43.3,
+    206.1,
+    219.1,
+    309.9
+   ],
+   "confidence": 0.808
+  }
+ ],
+ "synthetic_022.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    180.4,
+    146.7,
+    320.4,
+    283.3
+   ],
+   "confidence": 0.558
+  }
+ ],
+ "synthetic_023.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    327.8,
+    167.6,
+    503.1,
+    211.3
+   ],
+   "confidence": 0.612
+  }
+ ],
+ "synthetic_024.jpg": [],
+ "synthetic_025.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    167.1,
+    362.7,
+    259.8,
+    434.5
+   ],
+   "confidence": 0.843
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    399.3,
+    57.4,
+    565.4,
+    143.4
+   ],
+   "confidence": 0.677
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    412,
+    255,
+    489,
+    305
+   ],
+   "confidence": 0.434
+  }
+ ],
+ "synthetic_026.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    396.7,
+    243.0,
+    454.8,
+    299.9
+   ],
+   "confidence": 0.914
+  }
+ ],
+ "synthetic_027.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    467.7,
+    122.5,
+    564.8,
+    193.6
+   ],
+   "confidence": 0.758
+  }
+ ],
+ "synthetic_028.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    478.3,
+    102.4,
+    591.4,
+    214.4
+   ],
+   "confidence": 0.676
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    219.5,
+    89.2,
+    355.2,
+    168.8
+   ],
+   "confidence": 0.734
+  }
+ ],
+ "synthetic_029.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    67.4,
+    197.6,
+    226.7,
+    242.5
+   ],
+   "confidence": 0.763
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    295.6,
+    392.5,
+    451.0,
+    449.8
+   ],
+   "confidence": 0.755
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    172,
+    140,
+    265,
+    196
+   ],
+   "confidence": 0.549
+  }
+ ],
+ "synthetic_030.jpg": [
+  {
+   "label": "open_manhole",
+   "bbox": [
+    469.3,
+    141.6,
+    648.4,
+    262.3
+   ],
+   "confidence": 0.684
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    381.1,
+    38.2,
+    519.8,
+    163.9
+   ],
+   "confidence": 0.774
+  }
+ ],
+ "synthetic_031.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    98.2,
+    139.3,
+    194.7,
+    253.9
+   ],
+   "confidence": 0.67
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    350.6,
+    92.2,
+    523.0,
+    230.5
+   ],
+   "confidence": 0.975
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    438,
+    324,
+    493,
+    380
+   ],
+   "confidence": 0.394
+  }
+ ],
+ "synthetic_032.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    190.2,
+    177.9,
+    313.8,
+    280.5
+   ],
+   "confidence": 0.575
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    65.9,
+    11.3,
+    134.8,
+    82.1
+   ],
+   "confidence": 0.876
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    281,
+    32,
+    369,
+    90
+   ],
+   "confidence": 0.381
+  }
+ ],
+ "synthetic_033.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    401.5,
+    26.7,
+    469.6,
+    83.2
+   ],
+   "confidence": 0.667
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    438,
+    183,
+    546,
+    276
+   ],
+   "confidence": 0.32
+  }
+ ],
+ "synthetic_034.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    227.2,
+    328.4,
+    366.2,
+    428.6
+   ],
+   "confidence": 0.788
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    524.1,
+    180.7,
+    626.2,
+    266.1
+   ],
+   "confidence": 0.586
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    347.2,
+    302.0,
+    452.5,
+    387.7
+   ],
+   "confidence": 0.564
+  },
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    356,
+    360,
+    421,
+    432
+   ],
+   "confidence": 0.341
+  }
+ ],
+ "synthetic_035.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    385.0,
+    108.8,
+    512.5,
+    246.6
+   ],
+   "confidence": 0.805
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    508.5,
+    294.8,
+    587.6,
+    353.2
+   ],
+   "confidence": 0.669
+  }
+ ],
+ "synthetic_036.jpg": [],
+ "synthetic_037.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    465.1,
+    96.7,
+    530.0,
+    186.5
+   ],
+   "confidence": 0.673
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    84.3,
+    84.8,
+    171.9,
+    168.1
+   ],
+   "confidence": 0.619
+  },
+  {
+   "label": "pothole",
+   "bbox": [
+    181.1,
+    333.7,
+    264.3,
+    397.8
+   ],
+   "confidence": 0.99
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    75,
+    402,
+    175,
+    468
+   ],
+   "confidence": 0.481
+  }
+ ],
+ "synthetic_038.jpg": [
+  {
+   "label": "pothole",
+   "bbox": [
+    62.2,
+    155.4,
+    234.6,
+    271.0
+   ],
+   "confidence": 0.427
+  },
+  {
+   "label": "open_manhole",
+   "bbox": [
+    290.6,
+    348.5,
+    439.2,
+    425.6
+   ],
+   "confidence": 0.495
+  }
+ ],
+ "synthetic_039.jpg": [
+  {
+   "label": "sewage_overflow",
+   "bbox": [
+    348.9,
+    316.6,
+    481.7,
+    442.6
+   ],
+   "confidence": 0.623
+  }
+ ]
+}

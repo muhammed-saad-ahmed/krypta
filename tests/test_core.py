@@ -1,5 +1,4 @@
 import sys, os, pytest; sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-import numpy as np, cv2
 from risk_engine.scoring import risk_score, evidence_confidence, road_health
 from geospatial.clustering import cluster_observations, valid_coord
 from computer_vision.preprocessing import validate_upload, decode_image, InvalidInput, sample_frames
@@ -12,7 +11,6 @@ from computer_vision.detection import Detector, class_names, benchmark
 from scripts.dataset_tools import (validate_images, detect_duplicates, class_distribution,
                                     random_split, geographic_split, dataset_summary)
 from prediction.hotspots import recurring_hotspots
-from experiments.tracker import log_experiment, list_experiments
 
 def test_five_frames_one_incident():
     obs = [{"type": "pothole", "lat": 24.86 + i*1e-6, "lon": 67.0} for i in range(5)]

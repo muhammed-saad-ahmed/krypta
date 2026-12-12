@@ -2,7 +2,6 @@
 Everything runs offline (synthetic satellite provider, mock feed, hand-built ONNX stub)."""
 import asyncio
 import datetime as dt
-import json
 import os
 import sys
 

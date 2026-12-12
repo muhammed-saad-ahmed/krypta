@@ -17,7 +17,6 @@ from database import db as kpdb
 from evaluation import simulation as sim
 from geospatial import gazetteer as gz
 from geospatial import satellite as sat
-from risk_engine import fusion as fu
 from scripts import osint_text as nlp
 from scripts import osint_pipeline as op
 

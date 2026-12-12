@@ -9,7 +9,6 @@ ROOT = os.path.dirname(os.path.dirname(__file__))
 sys.path.insert(0, ROOT)
 
 import config
-from geospatial import satellite as sat
 from scripts import osint_text as nlp
 
 

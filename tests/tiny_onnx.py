@@ -4,7 +4,6 @@ The model has input `images` (1,3,H,W) and ONE output that is a fixed constant t
 test the whole edge runtime (session creation, metadata parsing, letterbox geometry, decoding, NMS) with
 a real ONNX Runtime session, without needing trained weights or PyTorch. It says nothing about accuracy.
 """
-import struct
 
 import numpy as np
 

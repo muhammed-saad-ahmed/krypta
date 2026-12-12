@@ -1,7 +1,6 @@
 """v6: model registry, dataset registry, satellite diagnostics, calibration, provenance."""
 import datetime as dt
 import json
-import os
 
 import numpy as np
 import pytest

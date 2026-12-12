@@ -6,7 +6,6 @@ import pytest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
-import config
 from database import db as kpdb
 from geospatial import satellite as sat
 

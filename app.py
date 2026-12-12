@@ -1,4 +1,4 @@
-import os, json, tempfile, datetime
+import os, json, datetime
 import pandas as pd, plotly.express as px, streamlit as st
 
 import config
@@ -6,7 +6,8 @@ from risk_engine.scoring import risk_score, road_health
 from risk_engine.traffic import density_level
 from computer_vision import preprocessing as pp, detection as dt
 from computer_vision.tracking import track
-from evaluation.metrics import evaluate_with_conditions, STANDARD_CONDITIONS
+from evaluation.metrics import evaluate_with_conditions, evaluate_saved_predictions, STANDARD_CONDITIONS
+from scripts.generate_sample_eval import make_sample
 from scripts.generate_demo_data import make
 from prediction.hotspots import recurring_hotspots, MIN_OBSERVATIONS_FOR_PREDICTION
 from database.db import (connect as db_connect, insert_observation, insert_detection, fetch_observations,
@@ -63,6 +64,30 @@ def refresh_fusion():
         fusion.assess_all(get_db())
     except Exception as exc:  # noqa: BLE001
         st.caption(f"Risk matrix not refreshed: {type(exc).__name__}: {exc}")
+
+
+def render_detection_metrics(m, cm):
+    """mAP tiles + per-class table + confusion-matrix heatmap. Shared by the 'own labelled images' and the
+    'saved predictions' panels of Model Lab."""
+    if m:
+        m1, m2, m3, m4 = st.columns(4)
+        with m1: metric_tile("mAP@0.5", f"{m['map_50']:.1%}")
+        with m2: metric_tile("mAP@0.5:0.95", f"{m['map_50_95']:.1%}")
+        with m3: metric_tile("Ground-truth boxes", str(m["n_gt"]))
+        with m4: metric_tile("Invalid boxes skipped", str(m["invalid_boxes"]))
+        st.dataframe(pd.DataFrame([{"class": k, **v} for k, v in m["per_class"].items()]), width="stretch")
+        if m["spurious_classes"]:
+            st.caption("Predicted classes with no ground truth (counted as false positives, excluded from "
+                       "mAP): " + ", ".join(m["spurious_classes"]))
+    if cm and cm["n_gt"] + cm["n_pred"] > 0:
+        st.markdown('<div class="kp-eyebrow" style="margin-top:0.8rem">CONFUSION MATRIX — ACTUAL vs PREDICTED</div>', unsafe_allow_html=True)
+        cmfig = px.imshow(cm["matrix"], x=cm["labels"], y=cm["labels"], text_auto=True, aspect="auto",
+                          color_continuous_scale="Blues", labels=dict(x="Predicted", y="Actual", color="Boxes"))
+        cmfig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#F5F7FA",
+                            margin=dict(l=10, r=10, t=10, b=10), height=max(260, 70 * len(cm["labels"])))
+        st.plotly_chart(cmfig, width="stretch")
+        st.caption("Diagonal = correct. Off-diagonal = the model mixed two classes up. Row 'background' = false "
+                   "alarms (it saw a hazard that is not there); column 'background' = missed hazards.")
 
 
 @st.cache_data
@@ -227,8 +252,7 @@ elif page == "AI Analysis Lab":
                 pp.validate_upload(f.name, len(data), "video" if is_video else "image")
                 show_stage(1)
                 if is_video:
-                    with tempfile.NamedTemporaryFile(suffix="." + f.name.rsplit(".", 1)[1]) as t:
-                        t.write(data); t.flush(); frames = pp.sample_frames(t.name)
+                    frames = pp.sample_frames_from_bytes(data, f.name)
                     show_stage(2)
                     with st.spinner("Running the detector on the sampled frames (first run downloads the weights)..."):
                         runs = [dt.run(active_det, x) for x in frames]
@@ -495,8 +519,7 @@ elif page == "Traffic Lab":
                 is_video = f.name.lower().endswith(("mp4", "avi", "mov"))
                 pp.validate_upload(f.name, len(data), "video" if is_video else "image")
                 if is_video:
-                    with tempfile.NamedTemporaryFile(suffix="." + f.name.rsplit(".", 1)[1]) as t:
-                        t.write(data); t.flush(); frames = pp.sample_frames(t.name)
+                    frames = pp.sample_frames_from_bytes(data, f.name)
                     counts, last_vehicles = [], []
                     for fr in frames:
                         res = dt.run(det, fr)
@@ -711,9 +734,20 @@ elif page == "Model Lab":
     eval_imgs = ec1.file_uploader("Labelled images", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key="eval_imgs")
     eval_gt_file = ec2.file_uploader("Ground-truth JSON", type=["json"], key="eval_gt")
 
-    if eval_imgs and eval_gt_file:
+    if eval_imgs and eval_gt_file and not det.available():
+        st.warning("No detector is active in this session (there is no model in models/custom/ and the COCO baseline is "
+                   "not installed), so nothing can be run on these images — a score here would be a meaningless 0%. "
+                   "Train a model with docs/colab_train_krypta.ipynb, or use 'Evaluate saved predictions' below, "
+                   "which needs no model.")
+    elif eval_imgs and eval_gt_file:
         try:
+            pp.validate_eval_count(len(eval_imgs))
+            pp.validate_json_upload(eval_gt_file.size)
             gt = json.loads(eval_gt_file.getvalue().decode("utf-8"))
+            if not isinstance(gt, dict):
+                raise pp.InvalidInput('The ground truth must be a JSON object: {"filename.jpg": [...]}')
+            for im in eval_imgs:
+                pp.validate_upload(im.name, im.size, "image")
             images = {im.name: pp.decode_image(im.getvalue()) for im in eval_imgs}
             result = evaluate_with_conditions(det, images, gt)
             if result is None:
@@ -725,27 +759,7 @@ elif page == "Model Lab":
                 with r2: metric_tile("Recall", f"{o['recall']:.0%}")
                 with r3: metric_tile("F1", f"{o['f1']:.0%}")
                 with r4: metric_tile("Mean inference", f"{result['mean_inference_ms']} ms")
-                if result.get("map"):
-                    m1, m2, m3, m4 = st.columns(4)
-                    with m1: metric_tile("mAP@0.5", f"{result['map']['map_50']:.1%}")
-                    with m2: metric_tile("mAP@0.5:0.95", f"{result['map']['map_50_95']:.1%}")
-                    with m3: metric_tile("Ground-truth boxes", str(result["map"]["n_gt"]))
-                    with m4: metric_tile("Invalid boxes skipped", str(result["map"]["invalid_boxes"]))
-                    st.dataframe(pd.DataFrame([{"class": k, **v} for k, v in result["map"]["per_class"].items()]),
-                                 width="stretch")
-                    if result["map"]["spurious_classes"]:
-                        st.caption("Predicted classes with no ground truth (counted as false positives, excluded from "
-                                   "mAP): " + ", ".join(result["map"]["spurious_classes"]))
-                cm = result.get("confusion")
-                if cm and cm["n_gt"] + cm["n_pred"] > 0:
-                    st.markdown('<div class="kp-eyebrow" style="margin-top:0.8rem">CONFUSION MATRIX — ACTUAL vs PREDICTED</div>', unsafe_allow_html=True)
-                    cmfig = px.imshow(cm["matrix"], x=cm["labels"], y=cm["labels"], text_auto=True, aspect="auto",
-                                      color_continuous_scale="Blues", labels=dict(x="Predicted", y="Actual", color="Boxes"))
-                    cmfig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#F5F7FA",
-                                        margin=dict(l=10, r=10, t=10, b=10), height=max(260, 70 * len(cm["labels"])))
-                    st.plotly_chart(cmfig, width="stretch")
-                    st.caption("Diagonal = correct. Off-diagonal = the model mixed two classes up. Row 'background' = false "
-                               "alarms (it saw a hazard that is not there); column 'background' = missed hazards.")
+                render_detection_metrics(result.get("map"), result.get("confusion"))
                 st.caption(f"Computed live on {result['n_images']} matched image(s) at IoU ≥ 0.5 — these are real "
                            "numbers from your uploaded data, not fabricated placeholders.")
                 st.dataframe(pd.DataFrame(result["per_image"]), width="stretch")
@@ -769,7 +783,7 @@ elif page == "Model Lab":
                     st.caption("Lower F1 for a condition (red/orange) means the detector genuinely struggles there — "
                                "a real weak spot measured from your data, not a guess. Each bar's n_images is how "
                                "many of your uploaded images carried that tag; small n means low statistical confidence.")
-        except (json.JSONDecodeError, pp.InvalidInput, KeyError) as e:
+        except (ValueError, TypeError, AttributeError, KeyError) as e:      # ValueError covers bad JSON / bad UTF-8 / InvalidInput
             error_state("The ground-truth file or images could not be read — check the JSON format matches the template.", e)
     else:
         st.caption("mAP, confusion matrix and per-class breakdown are computed the moment you upload labelled images "
@@ -778,6 +792,42 @@ elif page == "Model Lab":
         for label in ["mAP", "Confusion matrix", "Class performance"]:
             st.markdown(f'<div class="kp-card kp-card-tight" style="display:flex;justify-content:space-between;align-items:center">'
                         f'<span>{label}</span><span class="kp-pill">NOT EVALUATED</span></div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="kp-eyebrow" style="margin-top:1.4rem">EVALUATE SAVED PREDICTIONS — NO MODEL NEEDED</div>', unsafe_allow_html=True)
+    st.caption("Trained your model somewhere else (for example the Colab notebook)? Upload its predictions next to your ground "
+               "truth and get mAP, per-class numbers and a confusion matrix here — no model runs inside the app. "
+               "Predictions format: {\"filename.jpg\": [{\"label\": \"pothole\", \"bbox\": [x1,y1,x2,y2], \"confidence\": 0.87}]}. "
+               "Ground truth uses the same formats as above.")
+    use_sample = st.checkbox("Use the built-in SYNTHETIC sample (made-up data that only demonstrates the metric code)", key="sp_sample")
+    sg, sp_ = make_sample()
+    d1, d2 = st.columns(2)
+    d1.download_button("Download sample ground truth", json.dumps(sg, indent=1), "synthetic_ground_truth.json", key="dl_sg")
+    d2.download_button("Download sample predictions", json.dumps(sp_, indent=1), "synthetic_predictions.json", key="dl_sp")
+    sp1, sp2 = st.columns(2)
+    sp_gt = sp1.file_uploader("Ground-truth JSON", type=["json"], key="sp_gt")
+    sp_pr = sp2.file_uploader("Predictions JSON", type=["json"], key="sp_pr")
+    conf_thr = st.slider("Confidence threshold for the confusion matrix", 0.05, 0.95, 0.25, 0.05, key="sp_conf")
+    if use_sample or (sp_gt and sp_pr):
+        try:
+            if use_sample:
+                gt_obj, pr_obj = sg, sp_
+                st.warning("SYNTHETIC SAMPLE — invented boxes and invented detector mistakes. These numbers demonstrate the "
+                           "calculation only; they say nothing about any real model.")
+            else:
+                pp.validate_json_upload(sp_gt.size); pp.validate_json_upload(sp_pr.size)
+                gt_obj = json.loads(sp_gt.getvalue().decode("utf-8")); pr_obj = json.loads(sp_pr.getvalue().decode("utf-8"))
+            saved = evaluate_saved_predictions(gt_obj, pr_obj, conf_threshold=conf_thr)
+            if saved is None:
+                st.warning("The predictions file shares no image name with the ground truth — check the filenames match exactly.")
+            else:
+                st.caption(f"{saved['n_matched_images']} of {saved['n_images']} ground-truth image(s) have predictions; "
+                           f"IoU thresholds 0.50–0.95. Confusion matrix uses confidence ≥ {conf_thr:.2f}.")
+                if saved["unmatched_prediction_images"]:
+                    st.caption(f"{len(saved['unmatched_prediction_images'])} prediction image name(s) are not in the ground truth and "
+                               "count as false alarms.")
+                render_detection_metrics(saved["map"], saved["confusion"])
+        except (ValueError, TypeError, AttributeError, KeyError) as e:
+            error_state("The ground-truth or predictions file could not be read — check the JSON format.", e)
     render_readiness()
     footer()
 
