@@ -41,7 +41,7 @@
 
 **What is NOT done yet?** No trained hazard model and no real Karachi photo dataset exist yet, so detection accuracy is **not measured** and the app does not claim any. The evaluation tools (mAP, confusion matrix) are ready for the day real data exists.
 
-**Live demo:** https://YOUR-APP-NAME.streamlit.app
+**Live demo:** https://krypta.streamlit.app/
 
 <!-- Screenshots: save images in docs/ and un-comment the lines below
 <p align="center">
