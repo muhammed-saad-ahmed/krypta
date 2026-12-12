@@ -53,7 +53,7 @@ from typing import AsyncIterator, Awaitable, Callable, Iterable
 
 import config
 from database import db as kpdb
-from geospatial.gazetteer import geocode_text, known_places, privatize_location, report_location_rejection
+from geospatial.gazetteer import geocode_text, privatize_location, report_location_rejection
 from scripts import osint_text as nlp
 
 log = logging.getLogger(__name__)

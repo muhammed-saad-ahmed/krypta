@@ -8,12 +8,14 @@ def track(frames_dets, thr=0.3):
     """Greedy IoU tracker: same object across frames -> ONE track (incident)."""
     tracks = []
     for f, dets in enumerate(frames_dets):
+        used = set()          # a track can follow only ONE detection per frame; two boxes in one frame = two objects
         for d in dets:
-            best = max((t for t in tracks if t["label"] == d["label"] and t["last_frame"] >= f-3),
+            best = max((t for t in tracks if t["label"] == d["label"] and t["last_frame"] >= f-3 and id(t) not in used),
                        key=lambda t: iou(t["bbox"], d["bbox"]), default=None)
             if best and iou(best["bbox"], d["bbox"]) >= thr:
-                best.update(bbox=d["bbox"], last_frame=f); best["confs"].append(d["confidence"])
+                best.update(bbox=d["bbox"], last_frame=f); best["confs"].append(d["confidence"]); used.add(id(best))
             else:
-                tracks.append({"label": d["label"], "bbox": d["bbox"], "first_frame": f,
-                               "last_frame": f, "confs": [d["confidence"]]})
+                new = {"label": d["label"], "bbox": d["bbox"], "first_frame": f,
+                       "last_frame": f, "confs": [d["confidence"]]}
+                tracks.append(new); used.add(id(new))
     return tracks

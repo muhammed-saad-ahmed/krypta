@@ -54,6 +54,25 @@ IMAGE_EXTS = (".jpg", ".jpeg", ".png")
 
 
 # ====================================================================== pre-processing
+def as_bgr_uint8(img):
+    """Any reasonable image array -> HxWx3 uint8 BGR. Grayscale (HxW or HxWx1) and BGRA are converted; an empty or
+    non-image input raises a clear ValueError instead of a ZeroDivisionError / broadcast error deep inside OpenCV."""
+    import cv2
+    if img is None or getattr(img, "ndim", 0) not in (2, 3) or img.size == 0:
+        raise ValueError("image must be a non-empty HxW or HxWxC array")
+    if img.dtype != np.uint8:
+        img = np.clip(img, 0, 255).astype(np.uint8)
+    if img.ndim == 3 and img.shape[2] == 1:
+        img = img[:, :, 0]
+    if img.ndim == 2:
+        return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    if img.shape[2] == 4:
+        return cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
+    if img.shape[2] != 3:
+        raise ValueError(f"image must have 1, 3 or 4 channels, got {img.shape[2]}")
+    return img
+
+
 def letterbox(img, size=(640, 640), color=114):
     """Resize keeping aspect ratio, pad to `size` (h, w) with grey. Returns (canvas, ratio, (pad_left, pad_top)).
     Same geometry Ultralytics uses at training time, so boxes match what the model learned."""
@@ -256,6 +275,7 @@ class OnnxDetector(Detector):
 
     # -- inference
     def detect(self, img):
+        img = as_bgr_uint8(img)
         sess = self._session()
         t0 = time.perf_counter()
         blob, ratio, pad = preprocess(img, self._size)

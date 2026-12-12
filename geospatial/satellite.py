@@ -130,7 +130,9 @@ def cell_key(hazard_type, lat, lon, step=None):
 
 
 def _clip01(x):
-    return float(max(0.0, min(1.0, x)))
+    """Clamp to [0,1]; NaN counts as 0 (max(0, min(1, nan)) would silently give 1.0 = 'certainly flooded')."""
+    x = float(x)
+    return 0.0 if x != x else float(max(0.0, min(1.0, x)))
 
 
 def support_score(gain_frac_filtered, largest_cluster_px):
@@ -729,7 +731,6 @@ class SyntheticSatelliteProvider(SceneProvider):
             if taken[max(0, y0 - 1):y0 + h + 1, max(0, x0 - 4):x0 + w + 8].any():
                 continue
             taken[y0:y0 + h, x0 - 4:x0 + w + 7] = True
-            sl = (slice(y0, y0 + h),)
             for arr, v, t in zip((green, red, nir, swir), roof, tilt):
                 arr[y0:y0 + h, x0 - 3:x0 + w + 3] = v                    # roof + concrete strips either side
                 shade_cols = slice(x0 + w, x0 + w + 3) if is_event else slice(x0 - 3, x0)

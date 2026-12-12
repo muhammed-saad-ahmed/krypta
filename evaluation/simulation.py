@@ -292,7 +292,6 @@ def _single(theta0):
 # ====================================================================== the vectorised fusion
 def _modality_strength(block, hl, cap, rel_shift, geo_table, top_m=None):
     raw, age, rel0, gidx = block["raw"], block["age"], block["rel0"], block["geo_idx"]
-    n = hl.shape[0]
     rel = _expit(_logit(rel0)[None] + rel_shift[:, None, None, None])               # (N,C,S,K)
     geo = np.take(geo_table, gidx, axis=1)                                          # (N,C,S,K)
     decay = 0.5 ** (np.maximum(age, 0.0)[None] / hl[:, None, None, None])
@@ -590,7 +589,7 @@ def _rhat(samples):
         return np.full(d, np.nan)
     half = n // 2
     s = np.concatenate([samples[:, :half], samples[:, half:2 * half]], axis=0)       # 2c split chains
-    m, ln = s.shape[0], s.shape[1]
+    ln = s.shape[1]
     means, var = s.mean(axis=1), s.var(axis=1, ddof=1)
     w, b = var.mean(axis=0), ln * means.var(axis=0, ddof=1)
     var_plus = (ln - 1) / ln * w + b / ln
@@ -757,7 +756,7 @@ def anchor_report(conn, report):
 
 def markdown_report(report):
     m, s = report["meta"], report.get("stability", {})
-    lines = [f"# Fusion sensitivity report", "",
+    lines = ["# Fusion sensitivity report", "",
              f"{m['n_iter']:,} Monte Carlo draws, relative sigma {m['sigma']}, {m['n_cells']} hazard cells, "
              f"{m['n_parameters_perturbed']} parameters perturbed, seed {m['seed']}.", ""]
     if m["synthetic_data_included"]:

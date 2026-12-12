@@ -22,5 +22,13 @@ def log_experiment(name, model, dataset_version, params, metrics, notes=""):
 def list_experiments():
     if not os.path.exists(LOG_PATH):
         return []
-    with open(LOG_PATH) as f:
-        return json.load(f)
+    try:
+        with open(LOG_PATH) as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (json.JSONDecodeError, OSError):          # corrupt/half-written log: keep a copy, start fresh, never crash
+        try:
+            os.replace(LOG_PATH, LOG_PATH + ".corrupt")
+        except OSError:
+            pass
+        return []

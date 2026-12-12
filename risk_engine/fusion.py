@@ -52,7 +52,13 @@ MODALITIES = ("cv", "osint", "satellite")
 
 # ====================================================================== small helpers
 def _clip01(x):
-    return max(0.0, min(1.0, float(x)))
+    """Clamp to [0,1]. NaN / None / non-numbers count as 0 (no evidence) - NOT as 1.0, which is what Python's
+    max(0, min(1, nan)) silently returns and would turn a missing value into maximum evidence."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return 0.0
+    return 0.0 if math.isnan(v) else max(0.0, min(1.0, v))
 
 
 def parse_ts(value, default=None):
@@ -71,7 +77,16 @@ def parse_ts(value, default=None):
 
 def decay(age_hours, half_life_hours):
     """Exponential half-life decay in (0, 1]. Future-dated evidence (negative age) is not boosted."""
-    return 0.5 ** (max(0.0, age_hours) / half_life_hours)
+    try:
+        age = float(age_hours)
+    except (TypeError, ValueError):
+        age = float("inf")
+    if math.isnan(age):
+        age = float("inf")                       # unknown age earns no credit instead of counting as brand new
+    age = max(0.0, age)
+    if not half_life_hours or half_life_hours <= 0:
+        return 1.0 if age == 0.0 else 0.0        # a zero half-life means "evidence expires immediately"
+    return 0.5 ** (age / half_life_hours)
 
 
 def band(x):
@@ -92,8 +107,14 @@ def noisy_or(values):
 
 
 def geo_precision_factor(radius_m):
-    r = 2000.0 if radius_m is None else float(radius_m)
-    return next(f for limit, f in config.FUSION_GEO_PRECISION if r <= limit)
+    try:
+        r = 2000.0 if radius_m is None else float(radius_m)
+    except (TypeError, ValueError):
+        r = 2000.0
+    if math.isnan(r):
+        r = 2000.0                               # unknown precision -> the same cautious default as None
+    r = max(0.0, r)
+    return next((f for limit, f in config.FUSION_GEO_PRECISION if r <= limit), config.FUSION_GEO_PRECISION[-1][1])
 
 
 def config_fingerprint():

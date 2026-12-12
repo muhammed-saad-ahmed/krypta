@@ -1,6 +1,17 @@
+import math
 from config import RISK_WEIGHTS, RISK_LEVELS, RAIN_SENSITIVE, ROAD_HEALTH_WEIGHTS
 
-def _clip(x): return max(0.0, min(1.0, float(x)))
+def _num(x, default=0.0):
+    """float(x), or `default` when x is None / NaN / inf / not a number (e.g. a blank pandas cell)."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return default
+    return v if math.isfinite(v) else default
+
+def _clip(x, default=0.0):
+    """Clamp to [0,1]. Missing/NaN input becomes `default` - it must NOT silently become 1.0 (maximum risk)."""
+    return max(0.0, min(1.0, _num(x, default)))
 
 def evidence_confidence(observations):
     """Noisy-OR over INDEPENDENT sources (max AI confidence per user/source).
@@ -20,9 +31,11 @@ def risk_score(inc, weights=None, rainfall_mm=0.0):
     missing = []
     exposure = inc.get("traffic_exposure")
     if exposure is None: exposure = 0.5; missing.append("traffic exposure unknown (neutral 0.5 used)")
-    n = int(inc.get("n_observations", 1))
-    rain = _clip(rainfall_mm / 100.0) * RAIN_SENSITIVE.get(inc.get("type"), 0.2)
-    comps = {"severity": _clip(inc.get("severity", 0.5)), "exposure": _clip(exposure),
+    elif not math.isfinite(_num(exposure, float("nan"))):
+        exposure = 0.5; missing.append("traffic exposure unknown (neutral 0.5 used)")
+    n = max(1, int(_num(inc.get("n_observations"), 1)))
+    rain = _clip(_num(rainfall_mm) / 100.0) * RAIN_SENSITIVE.get(inc.get("type"), 0.2)
+    comps = {"severity": _clip(inc.get("severity"), 0.5), "exposure": _clip(exposure, 0.5),
              "recurrence": _clip((n - 1) / 4.0), "environment": rain,
              "confirmation": _clip(inc.get("evidence_confidence", 0.0))}
     score = 100 * sum(w[k] * v for k, v in comps.items()) / total
@@ -41,4 +54,4 @@ def road_health(components, weights=None):
     """components: 0-100 per factor (higher = healthier)."""
     w = weights or ROAD_HEALTH_WEIGHTS
     t = sum(w.values()) or 1.0
-    return round(sum(w[k] * components.get(k, 50) for k in w) / t, 1)
+    return round(sum(w[k] * max(0.0, min(100.0, _num(components.get(k), 50.0))) for k in w) / t, 1)

@@ -424,3 +424,34 @@ def confusion_matrix(ground_truth_json, predicted_json, *, iou_threshold=0.5, co
                                   "precision": round(tp / predicted, 4) if predicted else 0.0}
     return {"labels": labels, "matrix": m.tolist(), "per_class": per_class, "n_gt": n_gt, "n_pred": n_pred,
             "iou_threshold": thr, "conf_threshold": float(conf_threshold), "invalid_boxes": bad_gt + bad_pr}
+
+
+def normalize_ground_truth(ground_truth):
+    """Accept the Model Lab ground-truth formats and return the plain {image: [boxes]} form that calculate_map expects.
+    {"a.jpg": [..]}  and  {"a.jpg": {"annotations": [..], "conditions": [..]}}  both work."""
+    gt = _load_json_like(ground_truth, "ground_truth_json")
+    if not isinstance(gt, dict) or "images" in gt or "detections" in gt or (
+            "annotations" in gt and isinstance(gt["annotations"], list)):
+        return gt                                           # wrapper / list forms are handled by _parse_records
+    out = {}
+    for image_id, entry in gt.items():
+        if isinstance(entry, dict):
+            entry = entry.get("annotations", [])
+        out[image_id] = entry
+    return out
+
+
+def evaluate_saved_predictions(ground_truth, predictions, *, conf_threshold=0.25):
+    """Score predictions that were produced ELSEWHERE (e.g. in the Colab notebook), so no model has to run in the app.
+    Returns {"map", "confusion", "n_images", "n_matched_images", "unmatched_prediction_images"} or None when the two
+    files share no image name (almost always a filename mismatch, which would otherwise score as a silent 0%)."""
+    gt = normalize_ground_truth(ground_truth)
+    pr = _load_json_like(predictions, "predicted_json")
+    gt_ids = set(_parse_records(gt, "ground_truth_json", False)[0])
+    pr_ids = set(_parse_records(pr, "predicted_json", True)[0])
+    overlap = gt_ids & pr_ids
+    if gt_ids and not overlap:
+        return None
+    return {"map": calculate_map(gt, pr), "confusion": confusion_matrix(gt, pr, conf_threshold=conf_threshold),
+            "n_images": len(gt_ids), "n_matched_images": len(overlap),
+            "unmatched_prediction_images": sorted(pr_ids - gt_ids)}

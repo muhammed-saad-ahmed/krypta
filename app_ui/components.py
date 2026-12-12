@@ -4,7 +4,7 @@ import hashlib, colorsys
 import streamlit as st
 import plotly.graph_objects as go
 import config
-from app_ui.theme import (SURFACE_2, SURFACE_3, SURFACE_4, BORDER, BORDER_SOFT, TEXT, TEXT_MUTED,
+from app_ui.theme import (SURFACE_2, SURFACE_4, BORDER, BORDER_SOFT, TEXT, TEXT_MUTED,
                            TEXT_FAINT, ACCENT, risk_color, VERSION)
 
 
@@ -15,7 +15,7 @@ def class_color_rgb(label):
     """Deterministic, visually distinct color per class label (0-255 RGB), so the same class
     always renders the same color across an image and across reruns."""
     if label not in _COLOR_CACHE:
-        h = int(hashlib.md5(label.encode()).hexdigest(), 16)
+        h = int(hashlib.md5(label.encode(), usedforsecurity=False).hexdigest(), 16)
         hue = (h % 360) / 360.0
         r, g, b = colorsys.hsv_to_rgb(hue, 0.70, 0.95)
         _COLOR_CACHE[label] = (round(r * 255), round(g * 255), round(b * 255))
