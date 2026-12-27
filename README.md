@@ -8,7 +8,7 @@
 
 KRYPTA is an independent research prototype that explores whether low-cost, auditable AI can help map infrastructure risk in Karachi. It is **not** an official municipal system, safety rating or emergency service.
 
-Author: *Muhammad Saad Ahmed* ([LinkedIn](https://www.linkedin.com/in/muhammed-saad-ahmed) · [GitHub](https://github.com/muhammed-saad-ahmed))
+*Author*: **Muhammad Saad Ahmed** ([LinkedIn](https://www.linkedin.com/in/muhammed-saad-ahmed) · [GitHub](https://github.com/muhammed-saad-ahmed))
 
 ---
 
