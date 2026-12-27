@@ -209,7 +209,7 @@ elif page == "AI Analysis Lab":
 
     active_det = det
     if dt.is_custom(det):
-        st.caption("Custom Karachi-trained model detected (" + det.name + ") — this is used automatically; the baseline selector below is hidden.")
+        st.caption("Custom hazard model loaded (" + det.name + ") — this is used automatically; the baseline selector below is hidden.")
     else:
         chosen = st.selectbox("Baseline detector", list(BASELINE_CHOICES), index=list(BASELINE_CHOICES).index(
                                st.session_state.get("baseline_weights", DEFAULT_BASELINE)),
@@ -253,8 +253,10 @@ elif page == "AI Analysis Lab":
                 show_stage(1)
                 if is_video:
                     frames = pp.sample_frames_from_bytes(data, f.name)
+                    if blur:
+                        frames = [pp.blur_faces(x) for x in frames]
                     show_stage(2)
-                    with st.spinner("Running the detector on the sampled frames (first run downloads the weights)..."):
+                    with st.spinner("Running the detector on the sampled frames..."):
                         runs = [dt.run(active_det, x) for x in frames]
                     _err = next((x["error"] for x in runs if x["status"] == "error"), None)
                     if _err:
@@ -291,7 +293,8 @@ elif page == "AI Analysis Lab":
                 img = pp.decode_image(data)
                 show_stage(2)
                 view_img = pp.blur_faces(img) if blur else img
-                with st.spinner("Running the detector... the FIRST run downloads the model weights "
+                with st.spinner("Running the detector..." if dt.is_custom(active_det) else
+                                "Running the detector... the FIRST run downloads the model weights "
                                 "(about 22 MB) and loads PyTorch, which can take a minute or two."):
                     r = dt.run(active_det, view_img)
                 show_stage(3); show_stage(4); show_stage(5); show_stage(6)
@@ -503,6 +506,11 @@ elif page == "Flood Lab":
 elif page == "Traffic Lab":
     section_header("TRAFFIC INTELLIGENCE", "Traffic Lab",
                     "Estimate vehicle density from a road photo or short clip using the active vision model.")
+    if dt.is_custom(det):
+        st.info("Vehicle counting is unavailable: the loaded hazard model has no vehicle classes, "
+                "so it would report zero traffic for every scene.")
+        footer()
+        st.stop()
     st.caption("Vehicle classes come straight from the COCO baseline (car, truck, bus, motorcycle, bicycle, train). "
                "Density bands below are configured in config.py, not calibrated against measured real-world traffic — "
                "treat them as an experimental estimate, not a traffic-engineering figure.")
@@ -860,7 +868,7 @@ elif page == "Research":
         st.write("Precision/Recall/F1/IoU-matching and MAE/RMSE utilities (evaluation/metrics.py), unit-tested; require a labelled dataset to produce real numbers.")
     with st.expander("Edge runtime (ONNX)"):
         st.write("YOLOv8-nano exported to ONNX and run with onnxruntime on CPU - no PyTorch, no server (computer_vision/edge_onnx.py). "
-                 "INT8 quantization needs real calibration images and must be validated; no trained hazard weights ship with the repo.")
+                 "INT8 quantization needs real calibration images and must be validated; the bundled pothole model was trained on public data and is not validated on Karachi roads.")
     with st.expander("OSINT pipeline"):
         st.write("Async, polite (robots.txt, rate limits, backoff) collection of public civic-hazard reports; lexicon-based English/"
                  "English/Urdu-script analysis (Roman Urdu unsupported); Karachi bounding-box filter; offline gazetteer geocoding; author hashing; near-duplicate suppression (scripts/osint_pipeline.py).")

@@ -25,7 +25,7 @@ This document is the technical specification for the four v2 modules (sections 1
 
 | Step | What happens | Why |
 |---|---|---|
-| Train (free Colab/Kaggle) | `scripts/train_edge_model.py` fine-tunes `yolov8n.pt` on `pothole / open_manhole / sewage_overflow` | needs a labelled dataset — **not shipped** |
+| Train (free Colab/Kaggle) | `scripts/train_edge_model.py` fine-tunes `yolov8n.pt` on `pothole / open_manhole / sewage_overflow` | needs a labelled dataset (the bundled model covers `pothole` only) |
 | Export | `export_to_onnx`: static 640×640 input, opset 12, simplified, FP32 | broadest runtime support (CPU, mobile, WASM) |
 | Quantize (optional) | `quantize_int8_static`: QDQ INT8, per-channel weights, percentile calibration on **real** images; refuses < `EDGE_CALIBRATION_MIN_IMAGES` | dynamic quantization barely helps conv nets; noise calibration wrecks accuracy |
 | Verify | `compare_models`: latency **and** detection agreement INT8↔FP32 | quantization must never be trusted blindly |
@@ -254,7 +254,7 @@ markers and >= 20% of the words) and `analyze_text` returns `supported=False`, `
 
 ## Honesty about what is and isn't validated
 
-* No hazard-trained weights, no real Karachi hazard dataset, no labelled flood events: no accuracy figure is claimed for any component.
+* The bundled pothole model is not validated on Karachi roads. There is no real Karachi hazard dataset and there are no labelled flood events.
 * Text analysis (v2.1) is embedding-based but runs on an orthographic fallback unless you install the ONNX encoder; sarcasm, long-range negation and quoted old incidents still fool it, and its thresholds were tuned on hand-written examples.
 * LSMA endmembers, shadow thresholds and every simulation parameter are expert-set or tuned on my own simulator; none has been checked against labelled real Sentinel-2 scenes or field-verified Karachi events.
 * The sensitivity analysis shows how much conclusions depend on unvalidated parameters, not that they are right.

@@ -1,0 +1,12 @@
+{
+  "hazard_category": "road_surface",
+  "classes": [
+    "pothole"
+  ],
+  "trained_on": "Public Roboflow dataset 'pothole by -aptue' (CC BY 4.0)",
+  "dataset_version": "pothole-tt2hy v1",
+  "architecture": "YOLOv8-nano, 50 epochs",
+  "license": "AGPL-3.0",
+  "sha256": "ac9e78719f15126566383779f6a2dafbaae28ca873486421f838663e6c6e2715",
+  "limitations": "Not validated on Karachi roads."
+}

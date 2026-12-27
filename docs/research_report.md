@@ -2,7 +2,7 @@
 ### A Research Prototype — Status Report and Methodology
 
 **Author:** Muhammad Saad Ahmed
-**Status:** Working engineering prototype (v2) with a demo/baseline vision model, an edge ONNX deployment path, a community-report (OSINT) pipeline, Sentinel-2 cross-verification, a multi-modal evidence-fusion risk matrix, and synthetic demonstration data. No hazard-specific model has been trained and no real Karachi observations have been collected — both are stated plainly wherever they matter, in this document and in the application itself.
+**Status:** Working engineering prototype with a pothole-only vision model trained on public data, an edge ONNX runtime, a community-report (OSINT) pipeline, Sentinel-2 cross-verification, a multi-modal evidence-fusion risk matrix, and synthetic demonstration data. The model has not been validated on Karachi roads and no real Karachi observations have been collected.
 
 ---
 
@@ -50,7 +50,7 @@ Implementation: Python, OpenCV, ONNX Runtime (edge inference; Ultralytics only f
 
 ## 9. Computer Vision Pipeline
 
-Image: decode → validate → optional face blur → detect → confidence filter → status (`"Insufficient visual evidence"` rather than a forced label when nothing clears threshold). Video: frame sampling → per-frame detection → IoU tracking → one incident per track, not per frame. Detector is a registry (`computer_vision/detection.py`): a custom model in `models/custom/*.pt` is always preferred if present; otherwise a selectable COCO baseline (`yolov8n`/`yolov8s`) runs in explicitly labelled DEMO/BASELINE mode, which can recognize general objects (people, vehicles) but has no hazard-specific classes (pothole, waterlogging, etc.).
+Image: decode → validate → optional face blur → detect → confidence filter → status (`"Insufficient visual evidence"` rather than a forced label when nothing clears threshold). Video: frame sampling → per-frame detection → IoU tracking → one incident per track, not per frame. Detector is a registry (`computer_vision/detection.py`): a custom model in `models/custom/` (ONNX first, then `.pt`) is preferred if present; otherwise a selectable COCO baseline (`yolov8n`/`yolov8s`) runs in explicitly labelled DEMO/BASELINE mode, which can recognize general objects (people, vehicles) but has no hazard-specific classes (pothole, waterlogging, etc.).
 
 ## 10. Risk Engine
 
@@ -62,15 +62,24 @@ Haversine-distance clustering (`geospatial/clustering.py`) merges same-type obse
 
 ## 12. Experimental Design
 
-No hazard-detection experiment has been run, because no hazard-labelled dataset exists yet (Section 8). The evaluation framework (Section 13) is built and unit-tested so that the moment real labelled data exists, Precision/Recall/F1/IoU-matching can be computed immediately without further engineering.
+A YOLOv8-nano pothole detector was trained for 50 epochs on the public Roboflow dataset [pothole by -aptue](https://universe.roboflow.com/-aptue/pothole-tt2hy/dataset/1) (CC BY 4.0): 3822 training, 1041 validation and 520 test images.
 
 ## 13. Evaluation Metrics
 
-`evaluation/metrics.py` implements IoU-based detection matching, Precision/Recall/F1, and MAE/RMSE for numeric predictions — all unit-tested against synthetic ground truth (see `tests/test_core.py`). The in-app Model Lab page lets a user upload their own labelled images plus a ground-truth JSON and get real, live-computed Precision/Recall/F1 against the active detector. `evaluate_with_conditions` additionally buckets results by condition tag (rain, low light, blur, occlusion, unusual angle, night, heavy traffic, or custom tags) so performance under specific failure-prone conditions is measured separately rather than averaged away — this is the error-analysis tool described in Section 15. Both functions only produce numbers when real labelled data is supplied by the user; with none supplied, the page honestly shows NOT EVALUATED. mAP, a confusion matrix, and a full per-class breakdown are **not implemented** in this pass; they require a larger labelled set and a full confidence/IoU sweep than this lightweight tool currently performs.
+`evaluation/metrics.py` implements IoU-based matching, Precision/Recall/F1, COCO-style mAP, a confusion matrix, per-class results, condition-wise error analysis (`evaluate_with_conditions`) and MAE/RMSE, unit-tested on synthetic cases. Model Lab computes these from labelled images or saved predictions supplied by the user.
 
 ## 14. Results
 
-**None yet, and none are claimed.** The application correctly displays "NOT EVALUATED" for every metric that has no real trained model or labelled dataset behind it. This is a deliberate design decision, not an oversight — see Section 17 of the original project brief, which this report follows.
+Test-split results reported from the training run:
+
+| Metric | Result |
+|---|---|
+| Precision | 0.82 |
+| Recall | 0.79 |
+| mAP50 | 0.85 |
+| mAP50-95 | 0.60 |
+
+The test images come from the same public dataset as the training images, so these figures say nothing about performance on Karachi roads.
 
 ## 15. Error Analysis
 
@@ -78,12 +87,12 @@ The tooling is built and unit-tested (`evaluate_with_conditions`, Section 13): g
 
 ## 16. Limitations
 
-- No hazard-trained model; baseline detector is general-purpose COCO only.
+- The only hazard model detects potholes and is not validated on Karachi roads; there is no manhole or sewage model.
 - No real Karachi observations; all map/incident data is synthetic and labelled as such.
 - Risk-engine and traffic-density weights are expert-set defaults, not calibrated against measured outcomes.
 - Face-blur privacy step is best-effort Haar-cascade detection; license plates are not reliably anonymized.
 - Flood and traffic modules are scenario/estimation tools, not validated forecasts.
-- Evaluation tooling is real but has only been exercised against synthetic/unit-test data, not a genuine labelled Karachi set.
+- No evaluation has been run on a labelled Karachi set.
 - (v2) Community-report analysis is a lexicon, not a trained model; the gazetteer is approximate; satellite thresholds and fusion weights are expert-set and uncalibrated; the evidence-strength index is not a calibrated probability.
 - (v2) 10 m Sentinel-2 pixels cannot observe potholes, manholes or narrow street flooding, and clouds frequently block imagery during floods; these cases yield NOT_APPLICABLE / INCONCLUSIVE rather than negative evidence.
 - (v2) The risk matrix is tamper-evident (hash chain, append-only triggers, optional HMAC key), not tamper-proof.
@@ -95,7 +104,7 @@ No face recognition, person identification, or license-plate identification is i
 ## 18. Future Work
 
 1. Collect a small (hundreds, not thousands) real, geotagged Karachi road-hazard image set with consent and clear provenance.
-2. Fine-tune a YOLO model on that set; drop the resulting weights into `models/custom/` — the application already auto-detects and prioritizes it with no code changes needed.
+2. Test the current pothole model on that set, then fine-tune on it and train manhole and sewage detectors.
 3. Run the existing (already-built, already-tested) evaluation pipeline against a held-out, geographically-split test set.
 4. Calibrate traffic-density and flood-rainfall thresholds against any obtainable ground truth (even a small manual count).
 5. Extend the evidence-fusion model with real multi-user reports once the system has actual users.

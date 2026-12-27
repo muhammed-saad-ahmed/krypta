@@ -3,7 +3,7 @@
 streamlit
 numpy>=1.24
 pandas>=2.0
-opencv-python-headless
+opencv-python-headless>=4.8,<5   # 5.x drops CascadeClassifier (face blur)
 Pillow
 plotly>=5.24            # px.scatter_map needs plotly 5.24+
 onnxruntime>=1.17       # edge inference (YOLOv8-nano .onnx)

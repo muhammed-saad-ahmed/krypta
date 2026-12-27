@@ -20,8 +20,8 @@ What is implemented (all pure Python 3.10+, no PyTorch at inference time)
 
 Honesty notes
 -------------
-* No trained pothole/sewage weights ship with this repository. This module is the deployment path for the
-  weights you train (see scripts/train_edge_model.py). Until then the app stays in baseline mode.
+* A pothole model (models/custom/pothole_n.onnx) ships with this repository; there are no manhole or sewage
+  weights. See scripts/train_edge_model.py to train your own.
 * INT8 quantization can lower accuracy, especially on small objects like potholes. `compare_models` reports
   agreement with FP32 - that is NOT accuracy against ground truth. Evaluate the final file in Model Lab with
   real labelled images before trusting it.

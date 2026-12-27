@@ -418,7 +418,7 @@ def render_edge_panel(det):
                 unsafe_allow_html=True)
     st.caption("Export the trained YOLOv8-nano to ONNX once, then run it with onnxruntime on CPU - laptop, Raspberry Pi, "
                "Android (ONNX Runtime Mobile) or the browser (onnxruntime-web). Training/export/INT8 quantization "
-               "happen on free Colab/Kaggle: `python -m scripts.train_edge_model`. No trained hazard weights ship with this repo.")
+               "happen on free Colab/Kaggle: `python -m scripts.train_edge_model`. The bundled pothole model is not validated on Karachi roads.")
     models = eo.find_onnx_models()
     if not models:
         empty_state("NO ONNX MODEL IN models/custom/",

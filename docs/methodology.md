@@ -4,7 +4,7 @@
 
 **Risk** = weighted severity + traffic exposure + recurrence + rainfall context + confirmation. Missing inputs use a neutral value and are reported as uncertainty.
 
-**Limitations.** No custom Karachi model or real dataset is included; baseline COCO YOLO detects vehicles only, so hazard classes return "Insufficient visual evidence". Demo data is synthetic. Risk weights are expert-set, unvalidated. Face blur is best-effort; license plates are not reliably anonymized. No flood, accident or traffic-flow prediction is claimed.
+**Limitations.** The bundled pothole model was trained on public data and is not validated on Karachi roads; there is no manhole or sewage model and no real Karachi dataset. Demo data is synthetic. Risk weights are expert-set, unvalidated. Face blur is best-effort; license plates are not anonymized. No flood, accident or traffic-flow prediction is claimed.
 
 **Traffic Lab** runs the active COCO detector on an uploaded image or clip and counts objects in `config.VEHICLE_CLASSES`. Density bands (`config.TRAFFIC_DENSITY_THRESHOLDS`) are configured, not calibrated against measured traffic — treat them as an experimental estimate. Peak-period and road-segment comparisons need traffic data gathered across many sessions, which a single upload cannot provide.
 
@@ -26,7 +26,7 @@
 
 Full specification: `docs/multimodal_fusion.md`. Summary:
 
-**Edge runtime.** `computer_vision/edge_onnx.py` runs an exported YOLOv8-nano with ONNX Runtime on CPU (no PyTorch, no server): letterbox, single-call blob preprocessing, YOLOv8 head decoding, NumPy class-aware NMS with a bounded candidate count, latency benchmark, and INT8 static quantization that refuses to run without real calibration images and is always followed by an INT8-vs-FP32 agreement check. No trained hazard weights ship with the repository; the module is the deployment path for the weights you train (`scripts/train_edge_model.py`).
+**Edge runtime.** `computer_vision/edge_onnx.py` runs an exported YOLOv8-nano with ONNX Runtime on CPU (no PyTorch, no server): letterbox, single-call blob preprocessing, YOLOv8 head decoding, NumPy class-aware NMS with a bounded candidate count, latency benchmark, and INT8 static quantization that refuses to run without real calibration images and is always followed by an INT8-vs-FP32 agreement check. A pothole-only YOLOv8-nano model is included (`models/custom/pothole_n.onnx`); other hazards need weights you train (`scripts/train_edge_model.py`).
 
 **OSINT pipeline.** `scripts/osint_pipeline.py` collects public civic-hazard reports asynchronously and politely (robots.txt, per-host rate limits, backoff, circuit breaker), analyses them with a transparent English / Urdu-script lexicon (Roman Urdu is not supported) (`scripts/osint_text.py`), geocodes them offline (`geospatial/gazetteer.py`), pseudonymises authors, removes contact details and flags near-duplicates. A deterministic mock stream makes the whole pipeline runnable offline; everything it generates is flagged synthetic.
 

@@ -39,12 +39,14 @@ A YOLOv8-nano model was trained for 50 epochs, exported to ONNX and runs on CPU.
 
 **Dataset:** [pothole by -aptue](https://universe.roboflow.com/-aptue/pothole-tt2hy/dataset/1) on Roboflow Universe (CC BY 4.0).
 
+To re-measure these numbers on the test split, run `scripts/verify_metrics.py` (instructions are inside the file).
+
 The test images come from the same public dataset as the training images. The model has **not** been validated on Karachi roads, and it detects potholes only, not manholes or sewage.
 
 ## What the system does
 
 1. **Edge computer vision:** an ONNX detector analyses road images and video without a PyTorch inference server.
-2. **Community reports (OSINT):** processes public civic-hazard posts in English, Roman Urdu and Urdu, with offline geolocation and duplicate suppression.
+2. **Community reports (OSINT):** processes public civic-hazard posts in English and Urdu script (Roman Urdu is not supported), with offline geolocation and duplicate suppression.
 3. **Satellite cross-check:** uses Sentinel-2 imagery to check area-scale waterlogging. Potholes and manholes are too small for its 10 m pixels.
 4. **Evidence fusion:** combines the sources into a 5×5 likelihood × impact risk matrix with a plain-language explanation.
 5. **Audit trail:** results are stored in SQLite with a hash-chained ledger (tamper-evident, not tamper-proof).
@@ -99,7 +101,7 @@ More detail: [research report](docs/research_report.md) · [fusion specification
 - Collect and label consented Karachi road images, then test the model on them.
 - Train detectors for open manholes and sewage overflow.
 - Calibrate the risk weights with field-checked data.
-- Fix face blurring: it is unavailable on the deployed OpenCV build, so images are currently analysed **without** blurring. Do not upload photos with identifiable people.
+- Improve face blurring: the AI Analysis Lab uses a best-effort Haar cascade that can miss faces, and licence plates are not blurred. Do not upload media with identifiable people.
 
 ## Privacy and responsible use
 
