@@ -198,7 +198,7 @@ elif page == "AI Analysis Lab":
     privacy_badge()
     st.caption("Detections from this page are saved to the local SQLite database "
                f"(`{config.DB_PATH}`) as real, non-synthetic observations — view them in Data Explorer. "
-               "Hazard detections with coordinates also feed the fused Risk Matrix. Nothing leaves your machine.")
+               "Hazard detections with coordinates also feed the fused Risk Matrix. On the hosted demo, uploads are processed on the server.")
     st.write("")
     files = st.file_uploader("Drop an image or video, or select from device",
                               type=["jpg", "jpeg", "png", "mp4", "avi", "mov"], accept_multiple_files=True)
