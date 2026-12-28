@@ -1,4 +1,4 @@
-import os, json, datetime
+import os, json, datetime, hashlib
 import pandas as pd, plotly.express as px, streamlit as st
 
 import config
@@ -105,6 +105,20 @@ def scored(df, rain=0.0):
     return df.assign(risk=[r["score"] for r in res], level=[r["level"] for r in res],
                       reasons=["; ".join(r["reasons"]) or "no dominant factor" for r in res],
                       risk_confidence=[r["risk_confidence"] for r in res])
+
+
+def save_once(db, data, **obs):
+    """Streamlit reruns the page on every widget change: keep one record per uploaded file.
+    Returns (observation id, True if newly inserted). A rerun only updates the coordinates."""
+    saved = st.session_state.setdefault("saved_uploads", {})
+    key = hashlib.sha256(data).hexdigest()
+    if key in saved:
+        with db:
+            db.execute("UPDATE observations SET lat=?, lon=? WHERE id=?",
+                       (obs["lat"], obs["lon"], saved[key]))
+        return saved[key], False
+    saved[key] = insert_observation(db, **obs)
+    return saved[key], True
 
 
 def _parse_coord(s):
@@ -280,11 +294,11 @@ elif page == "AI Analysis Lab":
                               "mean_conf": round(sum(t_["confs"]) / len(t_["confs"]), 3)} for t_ in tr]
                     if tr:
                         db = get_db()
-                        obs_id = insert_observation(db, source_id=f.name, lat=_parse_coord(lat), lon=_parse_coord(lon),
+                        obs_id, is_new = save_once(db, data, source_id=f.name, lat=_parse_coord(lat), lon=_parse_coord(lon),
                                                      evidence_type="video", model=runs[0]["model"], model_version=runs[0]["version"],
                                                      confidence=sum(sum(t_["confs"]) / len(t_["confs"]) for t_ in tr) / len(tr),
                                                      is_synthetic=False, processing_version=config.PROCESSING_VERSION)
-                        for t_ in tr:
+                        for t_ in (tr if is_new else []):
                             insert_detection(db, obs_id, t_["label"], sum(t_["confs"]) / len(t_["confs"]), None)
                         if _parse_coord(lat) is not None and _parse_coord(lon) is not None:
                             refresh_fusion()
@@ -342,11 +356,11 @@ elif page == "AI Analysis Lab":
                                  "data_type": "real (user upload)", "lat": lat or None, "lon": lon or None})
                 rows += [{"file": f.name, **d} for d in r["detections"]]
                 db = get_db()
-                obs_id = insert_observation(db, source_id=f.name, lat=_parse_coord(lat), lon=_parse_coord(lon),
+                obs_id, is_new = save_once(db, data, source_id=f.name, lat=_parse_coord(lat), lon=_parse_coord(lon),
                                              evidence_type="image", model=r["model"], model_version=r["version"],
                                              confidence=(max((d["confidence"] for d in r["detections"]), default=0.0)),
                                              is_synthetic=False, processing_version=config.PROCESSING_VERSION)
-                for d in r["detections"]:
+                for d in (r["detections"] if is_new else []):
                     insert_detection(db, obs_id, d["label"], d["confidence"], d["bbox"])
                 if r["detections"] and _parse_coord(lat) is not None and _parse_coord(lon) is not None:
                     refresh_fusion()
